@@ -1,0 +1,25 @@
+# Environment & secrets
+.env
+backend/.env
+*.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# Local SQLite / cache / logs
+*.db
+*.sqlite3
+volcano_cache.json
+*.log
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

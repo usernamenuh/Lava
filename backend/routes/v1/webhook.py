@@ -1,0 +1,175 @@
+"""Direct Evolution API v2 Webhook receiver for LAVA (no n8n required)."""
+
+from __future__ import annotations
+
+import logging
+import time
+from typing import Any, Optional
+
+from fastapi import APIRouter, BackgroundTasks, Request
+
+from core.config import settings
+from db.session import async_session
+from services.evolution_client import clean_phone_number, evolution_client
+from services.whatsapp_processor import WhatsAppProcessor
+
+logger = logging.getLogger(__name__)
+router = APIRouter()
+
+# Bounded in-memory deduplication cache for Evolution webhook message IDs
+_SEEN_MESSAGE_IDS: dict[str, float] = {}
+_DEDUP_TTL_SECONDS = 300.0
+
+
+def _is_duplicate_message(msg_id: Optional[str]) -> bool:
+    if not msg_id:
+        return False
+    now = time.monotonic()
+    # Prune expired entries occasionally
+    if len(_SEEN_MESSAGE_IDS) > 500:
+        expired = [k for k, ts in _SEEN_MESSAGE_IDS.items() if now - ts > _DEDUP_TTL_SECONDS]
+        for k in expired:
+            _SEEN_MESSAGE_IDS.pop(k, None)
+    if msg_id in _SEEN_MESSAGE_IDS and (now - _SEEN_MESSAGE_IDS[msg_id]) <= _DEDUP_TTL_SECONDS:
+        return True
+    _SEEN_MESSAGE_IDS[msg_id] = now
+    return False
+
+
+def parse_evolution_payload(payload: dict[str, Any]) -> Optional[dict[str, Any]]:
+    """Parse Evolution API v2 webhook payload into normalized LAVA message dict.
+
+    Returns None when the event should be ignored (non-message event, fromMe,
+    status broadcast, or group chat when WHATSAPP_IGNORE_GROUPS=true).
+    """
+    event_raw = str(payload.get("event") or "").strip().lower()
+    if event_raw and event_raw not in {"messages.upsert", "messages_upsert"}:
+        return None
+
+    data = payload.get("data")
+    if isinstance(data, list) and data:
+        data = data[0]
+    if not isinstance(data, dict):
+        return None
+
+    key = data.get("key") or {}
+    if key.get("fromMe") is True:
+        return None
+
+    remote_jid = str(key.get("remoteJidAlt") or key.get("remoteJid") or "").strip()
+    if not remote_jid or remote_jid == "status@broadcast":
+        return None
+    if settings.WHATSAPP_IGNORE_GROUPS and remote_jid.endswith("@g.us"):
+        return None
+
+    phone_number = clean_phone_number(remote_jid)
+    if not phone_number:
+        return None
+
+    msg = data.get("message") or {}
+    if not isinstance(msg, dict) or not msg:
+        return None
+
+    # Unwrap ephemeral / viewOnce message wrappers if present
+    if "ephemeralMessage" in msg and isinstance(msg["ephemeralMessage"], dict):
+        msg = msg["ephemeralMessage"].get("message") or msg
+    if "viewOnceMessage" in msg and isinstance(msg["viewOnceMessage"], dict):
+        msg = msg["viewOnceMessage"].get("message") or msg
+
+    loc_msg = msg.get("locationMessage") or msg.get("liveLocationMessage")
+    audio_msg = msg.get("audioMessage")
+
+    text = (
+        msg.get("conversation")
+        or (msg.get("extendedTextMessage") or {}).get("text")
+        or (msg.get("buttonsResponseMessage") or {}).get("selectedDisplayText")
+        or (msg.get("listResponseMessage") or {}).get("title")
+        or (msg.get("imageMessage") or {}).get("caption")
+        or ""
+    ).strip()
+
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    location_name: Optional[str] = None
+    if isinstance(loc_msg, dict):
+        latitude = loc_msg.get("degreesLatitude")
+        longitude = loc_msg.get("degreesLongitude")
+        location_name = (loc_msg.get("name") or loc_msg.get("address") or "").strip() or None
+
+    is_audio = isinstance(audio_msg, dict)
+    audio_mimetype = (audio_msg.get("mimetype") if is_audio else None) or "audio/ogg"
+    embedded_audio_b64 = msg.get("base64") if is_audio and isinstance(msg.get("base64"), str) else None
+
+    if not text and latitude is None and not is_audio:
+        return None
+
+    return {
+        "message_id": key.get("id"),
+        "phone_number": phone_number,
+        "display_name": (data.get("pushName") or "").strip() or None,
+        "text": text,
+        "latitude": latitude,
+        "longitude": longitude,
+        "location_name": location_name,
+        "is_audio": is_audio,
+        "audio_mimetype": audio_mimetype,
+        "embedded_audio_b64": embedded_audio_b64,
+        "raw_data": data,
+    }
+
+
+async def _process_webhook_in_background(parsed: dict[str, Any]) -> None:
+    audio_base64: Optional[str] = parsed.get("embedded_audio_b64")
+    audio_mimetype: Optional[str] = parsed.get("audio_mimetype")
+
+    if parsed.get("is_audio") and not audio_base64:
+        audio_base64, downloaded_mime = await evolution_client.download_media_base64(parsed["raw_data"])
+        if downloaded_mime:
+            audio_mimetype = downloaded_mime
+        if not audio_base64:
+            await evolution_client.send_text(
+                parsed["phone_number"],
+                "Maaf, LAVA belum berhasil mengunduh pesan suara Anda. Silakan kirim ulang atau ketik pertanyaan Anda.",
+            )
+            return
+
+    try:
+        async with async_session() as db:
+            processor = WhatsAppProcessor(db)
+            await processor.process_incoming(
+                phone_number=parsed["phone_number"],
+                user_input=parsed["text"],
+                display_name=parsed["display_name"],
+                latitude=parsed["latitude"],
+                longitude=parsed["longitude"],
+                location_name=parsed["location_name"],
+                audio_base64=audio_base64,
+                audio_mimetype=audio_mimetype,
+                deliver_via_whatsapp=True,
+            )
+    except Exception as exc:
+        logger.exception("[WEBHOOK] Background WhatsApp processing failed: %s", exc)
+
+
+@router.post("/evolution")
+async def evolution_webhook(request: Request, background_tasks: BackgroundTasks):
+    """Receive Evolution API v2 MESSAGES_UPSERT webhooks directly (fast 200 ACK + async processing)."""
+    try:
+        payload = await request.json()
+    except Exception:
+        return {"status": "ignored", "reason": "invalid_json"}
+
+    parsed = parse_evolution_payload(payload)
+    if not parsed:
+        return {"status": "ignored"}
+
+    if _is_duplicate_message(parsed.get("message_id")):
+        return {"status": "duplicate_ignored", "message_id": parsed.get("message_id")}
+
+    background_tasks.add_task(_process_webhook_in_background, parsed)
+    return {
+        "status": "accepted",
+        "phone_number": parsed["phone_number"],
+        "is_audio": parsed["is_audio"],
+        "has_location": parsed["latitude"] is not None,
+    }

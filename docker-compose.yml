@@ -1,0 +1,136 @@
+services:
+  lava-db:
+    image: postgres:15
+    container_name: lava-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-lava_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lava_password}
+      POSTGRES_DB: ${POSTGRES_DB:-lava_db}
+    ports:
+      - "127.0.0.1:5435:5432"
+    volumes:
+      - lava-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-lava_user} -d ${POSTGRES_DB:-lava_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  lava-backend:
+    build:
+      context: ./backend
+      network: host
+    container_name: lava-backend
+    restart: unless-stopped
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-lava_user}:${POSTGRES_PASSWORD:-lava_password}@lava-db:5432/${POSTGRES_DB:-lava_db}
+      SYNC_DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-lava_user}:${POSTGRES_PASSWORD:-lava_password}@lava-db:5432/${POSTGRES_DB:-lava_db}
+      EVOLUTION_API_URL: http://lava-evolution-api:8080
+      EVOLUTION_API_KEY: ${EVOLUTION_API_KEY:-lava-hackathon-evolution-key}
+      EVOLUTION_INSTANCE: ${EVOLUTION_INSTANCE:-lava-assistant}
+      WEBHOOK_CALLBACK_URL: http://lava-backend:8000/api/v1/webhook/evolution
+    depends_on:
+      lava-db:
+        condition: service_healthy
+    ports:
+      - "8005:8000"
+    volumes:
+      - ./data:/app/data:ro
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+    extra_hosts:
+      - "magma.esdm.go.id:103.87.161.61"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  lava-evolution-db:
+    image: postgres:15
+    container_name: lava-evolution-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: evolution_api
+      POSTGRES_USER: evolution
+      POSTGRES_PASSWORD: ${EVOLUTION_DB_PASSWORD:-lava-evolution-pass}
+    volumes:
+      - lava-evolution-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U evolution -d evolution_api"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  lava-evolution-redis:
+    image: redis:7-alpine
+    container_name: lava-evolution-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - lava-evolution-redis-data:/data
+
+  lava-evolution-api:
+    image: evoapicloud/evolution-api:v2.3.7
+    container_name: lava-evolution-api
+    restart: unless-stopped
+    depends_on:
+      lava-evolution-db:
+        condition: service_healthy
+      lava-evolution-redis:
+        condition: service_started
+    ports:
+      - "127.0.0.1:8085:8080"
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+    environment:
+      SERVER_NAME: lava-evolution
+      SERVER_TYPE: http
+      SERVER_PORT: 8080
+      SERVER_URL: http://localhost:8085
+      SERVER_DISABLE_DOCS: "false"
+      SERVER_DISABLE_MANAGER: "false"
+      CORS_ORIGIN: "*"
+      CORS_METHODS: POST,GET,PUT,DELETE
+      CORS_CREDENTIALS: "true"
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://evolution:${EVOLUTION_DB_PASSWORD:-lava-evolution-pass}@lava-evolution-db:5432/evolution_api
+      DATABASE_CONNECTION_CLIENT_NAME: lava_evolution
+      DATABASE_SAVE_DATA_INSTANCE: "true"
+      DATABASE_SAVE_DATA_NEW_MESSAGE: "true"
+      DATABASE_SAVE_MESSAGE_UPDATE: "true"
+      DATABASE_SAVE_DATA_CONTACTS: "false"
+      DATABASE_SAVE_DATA_CHATS: "false"
+      DATABASE_SAVE_DATA_HISTORIC: "false"
+      DATABASE_SAVE_DATA_LABELS: "false"
+      CACHE_REDIS_ENABLED: "false"
+      CACHE_REDIS_URI: redis://lava-evolution-redis:6379
+      CACHE_REDIS_PREFIX_KEY: lava-evolution-cache
+      CACHE_REDIS_SAVE_INSTANCES: "true"
+      CACHE_LOCAL_ENABLED: "true"
+      AUTHENTICATION_API_KEY: ${EVOLUTION_API_KEY:-lava-hackathon-evolution-key}
+      AUTHENTICATION_EXPOSE_IN_FETCH_INSTANCES: "false"
+      LANGUAGE: en
+      CONFIG_SESSION_PHONE_CLIENT: LAVA PVMBG
+      CONFIG_SESSION_PHONE_NAME: Chrome
+      CONFIG_SESSION_PHONE_VERSION: 2.3000.1033773198
+      QRCODE_LIMIT: 30
+      WEBHOOK_GLOBAL_ENABLED: "false"
+      WEBSOCKET_ENABLED: "true"
+      TELEMETRY_ENABLED: "false"
+    volumes:
+      - lava-evolution-instances:/evolution/instances
+
+volumes:
+  lava-postgres-data:
+  lava-evolution-postgres-data:
+  lava-evolution-redis-data:
+  lava-evolution-instances:

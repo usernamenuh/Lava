@@ -1,0 +1,51 @@
+{
+  "dataset": "magma-esdm-public-ven-observations",
+  "schema_version": 1,
+  "source_url": "https://magma.esdm.go.id/volcano/eruption-notice",
+  "source_attribution": "MAGMA Indonesia – PVMBG, Badan Geologi, Kementerian ESDM",
+  "mode": "public_browser_first_page",
+  "scope": "Ten reports shown in the first page of the public VEN list, without filters.",
+  "exported_at": "2026-12-09T14:20:29.791904+00:00",
+  "records": 10,
+  "duplicate_records": 0,
+  "ash_height_available": 5,
+  "seismogram_available": 10,
+  "ven_schema_compatible": false,
+  "ven_fields_preserved": [
+    "nama_gunung_api",
+    "pelapor",
+    "local_date",
+    "local_time",
+    "local_datetime",
+    "time_zone",
+    "iso_datetime"
+  ],
+  "ven_fields_unavailable_or_unmapped": [
+    "id",
+    "code_ga",
+    "latitude",
+    "longitude",
+    "elevation",
+    "foto",
+    "tingkat_aktivitas",
+    "deskripsi.visual",
+    "deskripsi.instrumental",
+    "share.url",
+    "share.description",
+    "share.photo"
+  ],
+  "time_provenance": "Local time and zone are from the report narrative. The list time is WIB.",
+  "field_provenance": {
+    "nama_gunung_api": "volcano heading",
+    "pelapor": "reporter heading",
+    "lokasi": "displayed location label",
+    "local_date": "report narrative and event date label",
+    "local_time": "report narrative",
+    "local_datetime": "derived from local date and time",
+    "time_zone": "report narrative",
+    "iso_datetime": "derived from local date, time and zone",
+    "waktu_tampilan_wib": "displayed event date and time",
+    "kolom_abu": "report narrative; height above summit cross-checked with the card",
+    "seismogram": "report narrative"
+  }
+}
