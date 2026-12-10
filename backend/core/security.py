@@ -11,7 +11,7 @@ from fastapi import Depends, HTTPException, Security
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from starlette.status import HTTP_401_UNAUTHORIZED
+from starlette.status import HTTP_401_UNAUTHORIZED, HTTP_403_FORBIDDEN
 
 from core.config import settings
 from db.session import get_db
@@ -71,6 +71,8 @@ async def require_admin_or_api_key(
         result = await db.execute(select(AdminUser).where(AdminUser.id == decoded["sub"]))
         user = result.scalar_one_or_none()
         if user and user.is_active:
+            if user.role != "admin":
+                raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail="Akses admin diperlukan.")
             return {
                 "type": "jwt",
                 "id": user.id,
@@ -83,3 +85,9 @@ async def require_admin_or_api_key(
         status_code=HTTP_401_UNAUTHORIZED,
         detail="Token atau API key tidak valid atau sudah kedaluwarsa",
     )
+
+
+async def require_admin_jwt(current: dict = Depends(require_admin_or_api_key)) -> dict:
+    if current["type"] != "jwt":
+        raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail="Sesi admin diperlukan.")
+    return current

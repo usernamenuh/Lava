@@ -10,7 +10,7 @@ from pydantic import BaseModel, EmailStr
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from core.security import create_access_token, hash_password, require_admin_or_api_key, verify_password
+from core.security import create_access_token, hash_password, require_admin_jwt, require_admin_or_api_key, verify_password
 from db.session import get_db
 from models.admin_user import AdminUser
 
@@ -28,10 +28,12 @@ class LoginAdminRequest(BaseModel):
     password: str
 
 
-@router.post("/register")
+@router.post("/register", dependencies=[Depends(require_admin_jwt)])
 async def register_admin(req: RegisterAdminRequest, db: AsyncSession = Depends(get_db)):
     if len(req.password) < 6:
         raise HTTPException(status_code=422, detail="Password minimal 6 karakter.")
+    if len(req.password.encode("utf-8")) > 72:
+        raise HTTPException(status_code=422, detail="Password maksimal 72 byte.")
 
     existing = (
         await db.execute(select(AdminUser).where(AdminUser.email == req.email.lower()))
@@ -69,8 +71,8 @@ async def login_admin(req: LoginAdminRequest, db: AsyncSession = Depends(get_db)
     ).scalar_one_or_none()
     if not user or not verify_password(req.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Email atau password salah.")
-    if not user.is_active:
-        raise HTTPException(status_code=403, detail="Akun admin tidak aktif.")
+    if not user.is_active or user.role != "admin":
+        raise HTTPException(status_code=403, detail="Akun tidak memiliki akses admin.")
 
     token = create_access_token({"sub": user.id, "email": user.email, "role": user.role})
     return {

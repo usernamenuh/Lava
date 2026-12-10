@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import sys
 from pathlib import Path
+from secrets import token_urlsafe
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -29,7 +30,11 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 from fastapi.testclient import TestClient  # noqa: E402
+from core.config import settings  # noqa: E402
+from core.security import create_access_token  # noqa: E402
+from db.session import SessionLocal  # noqa: E402
 from main import app  # noqa: E402
+from models.admin_user import AdminUser  # noqa: E402
 from routes.v1.webhook import parse_evolution_payload  # noqa: E402
 from services.regional_language import detect_regional_language_heuristic, parse_language_code  # noqa: E402
 from services.tts_service import prepare_text_for_speech, select_voice_for_language  # noqa: E402
@@ -492,4 +497,53 @@ def test_magma_csv_categories_and_explicit_regional_requests(client: TestClient)
     assert "Tipe A" in r_klas.json()["output"]
 
 
+def test_admin_login_and_bearer_contract(client):
+    credentials = {
+        "email": settings.DEFAULT_ADMIN_EMAIL,
+        "password": settings.DEFAULT_ADMIN_PASSWORD,
+    }
+    assert client.get("/health").status_code == 200
+    response = client.post("/api/v1/auth/login", json=credentials)
+    assert response.status_code == 200
+    payload = response.json()
+    assert set(payload["user"]) == {"id", "name", "email", "role"}
+    assert payload["token_type"] == "bearer"
+    headers = {"Authorization": f"Bearer {payload['access_token']}"}
+    assert client.get("/api/v1/auth/me", headers=headers).json()["user"]["id"] == payload["user"]["id"]
+    assert client.get("/api/v1/admin/overview", headers=headers).status_code == 200
 
+    expired = create_access_token({"sub": payload["user"]["id"]}, expires_minutes=-1)
+    assert client.get("/api/v1/admin/overview").status_code == 401
+    assert client.get("/api/v1/admin/overview", headers={"Authorization": "Bearer invalid"}).status_code == 401
+    assert client.get("/api/v1/admin/overview", headers={"Authorization": f"Bearer {expired}"}).status_code == 401
+    assert client.post("/api/v1/auth/login", json={**credentials, "password": token_urlsafe(24)}).status_code == 401
+
+
+def test_admin_role_and_registration_require_authorization(client):
+    login = client.post("/api/v1/auth/login", json={
+        "email": settings.DEFAULT_ADMIN_EMAIL, "password": settings.DEFAULT_ADMIN_PASSWORD,
+    }).json()
+    credentials = {"email": "other-admin@example.org", "password": token_urlsafe(24)}
+    registration = {"name": "Other admin", **credentials}
+    assert client.post("/api/v1/auth/register", json=registration).status_code == 401
+    assert client.post("/api/v1/auth/register", json=registration, headers=AUTH_HEADERS).status_code == 403
+    created = client.post(
+        "/api/v1/auth/register",
+        json=registration,
+        headers={"Authorization": f"Bearer {login['access_token']}"},
+    )
+    assert created.status_code == 200
+    payload = created.json()
+    headers = {"Authorization": f"Bearer {payload['access_token']}"}
+
+    with SessionLocal() as db:
+        account = db.get(AdminUser, payload["user"]["id"])
+        account.role = "viewer"
+        db.commit()
+        assert client.post("/api/v1/auth/login", json=credentials).status_code == 403
+        assert client.get("/api/v1/admin/overview", headers=headers).status_code == 403
+
+        account.is_active = False
+        db.commit()
+        assert client.post("/api/v1/auth/login", json=credentials).status_code == 403
+        assert client.get("/api/v1/auth/me", headers=headers).status_code == 401

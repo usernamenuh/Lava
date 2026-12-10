@@ -18,6 +18,7 @@
 ```text
 .
 ├── docker-compose.yml        # Standalone stack (PostgreSQL:5435, FastAPI:8005, Evolution API:8085)
+├── frontend/               # Dashboard admin React + TypeScript
 └── backend/
     ├── main.py               # FastAPI entrypoint + background alert monitor
     ├── core/                 # Config (.env) & JWT/API key security
@@ -42,12 +43,13 @@ Isi kredensial di `backend/.env`:
 - **LLM & Voice STT**: minimal salah satu dari `GROQ_API_KEY` (disarankan, sekalian untuk Whisper STT), `GEMINI_API_KEY`, atau `OPENROUTER_API_KEY`
 - Ubah `LLM_PROVIDER=groq` / `gemini` / `openrouter` sesuai kebutuhan.
 
-### 2. Jalankan Stack Standalone
+### 2. Jalankan stack termasuk frontend
 ```bash
 docker compose up -d --build
 ```
 
-Port yang digunakan (aman & tidak bentrok dengan proyek lain):
+Port bawaan:
+- **LAVA Admin**: `http://127.0.0.1:5175`. Set `LAVA_FRONTEND_PORT` di `.env` root jika port ini sudah dipakai.
 - **LAVA Backend API & Swagger Docs**: `http://localhost:8005/docs`
 - **Health Check**: `http://localhost:8005/health`
 - **Evolution API Manager (QR WhatsApp)**: `http://localhost:8085/manager`
