@@ -1,13 +1,22 @@
 import axios, { AxiosError } from "axios";
 import type { ZodType } from "zod";
 import {
+  aiProvidersDashboardSchema,
+  aiProviderTestResponseSchema,
+  aiProviderUpdateResponseSchema,
   alertsSchema,
+  citizenReportsSchema,
+  deleteCitizenReportSchema,
+  deleteSubscriberSchema,
   disasterSchema,
   gatewaySchema,
   healthSchema,
   loginSchema,
   meSchema,
   overviewSchema,
+  subscribersSchema,
+  triggerAlertResponseSchema,
+  updateCitizenReportResponseSchema,
 } from "./contracts";
 
 export type ApiFailure =
@@ -62,15 +71,22 @@ export const http = axios.create({
 async function request<T>(
   path: string,
   schema: ZodType<T>,
-  opts: { signal?: AbortSignal; body?: unknown; protected?: boolean } = {},
+  opts: {
+    signal?: AbortSignal;
+    body?: unknown;
+    method?: "GET" | "POST" | "PUT" | "DELETE";
+    protected?: boolean;
+    timeout?: number;
+  } = {},
 ) {
   const token = opts.protected ? accessToken : undefined;
   try {
     const { data } = await http.request<unknown>({
       url: path,
-      method: opts.body === undefined ? "GET" : "POST",
+      method: opts.method ?? (opts.body === undefined ? "GET" : "POST"),
       data: opts.body,
       signal: opts.signal,
+      timeout: opts.timeout,
       headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     });
     const parsed = schema.safeParse(data);
@@ -79,6 +95,11 @@ async function request<T>(
   } catch (error) {
     if (!(error instanceof AxiosError) || axios.isCancel(error)) throw error;
     const status = error.response?.status;
+    const serverDetail =
+      typeof (error.response?.data as { detail?: unknown } | undefined)
+        ?.detail === "string"
+        ? (error.response?.data as { detail: string }).detail
+        : undefined;
     const kind =
       status === 401
         ? "unauthorized"
@@ -92,7 +113,7 @@ async function request<T>(
                 ? "offline"
                 : status === 502 || status === 503 || !error.response
                   ? "network"
-                  : status === 422
+                  : status === 400 || status === 422
                     ? "invalid"
                     : "server";
     if (
@@ -105,7 +126,11 @@ async function request<T>(
       path.endsWith("/auth/login") && kind === "unauthorized";
     throw new ApiError(
       kind,
-      loginFailure ? "Email atau kata sandi salah." : messages[kind],
+      loginFailure
+        ? "Email atau kata sandi salah."
+        : status === 400 && serverDetail
+          ? serverDetail
+          : messages[kind],
     );
   }
 }
@@ -115,10 +140,33 @@ export const endpoints = {
   me: "/api/v1/auth/me",
   overview: "/api/v1/admin/overview",
   disaster: "/api/v1/admin/disasters/summary",
+  subscribers: "/api/v1/admin/subscribers",
   alerts: "/api/v1/admin/alerts",
+  triggerAlert: "/api/v1/admin/alerts/trigger",
   gateway: "/api/v1/admin/whatsapp/status",
+  aiProviders: "/api/v1/admin/ai/providers",
+  reports: "/api/v1/admin/reports",
   health: "/health",
 } as const;
+
+export type TriggerAlertPayload = {
+  disaster_type: string;
+  title: string;
+  severity: string;
+  summary: string;
+  recommendation?: string;
+  latitude?: number;
+  longitude?: number;
+  radius_km: number;
+  affected_regency?: string;
+  affected_province?: string;
+  volcano_code?: string;
+  volcano_name?: string;
+  source?: string;
+  is_simulation: boolean;
+  broadcast_all: boolean;
+  dry_run: boolean;
+};
 
 export const api = {
   login: (body: { email: string; password: string }, signal?: AbortSignal) =>
@@ -129,10 +177,84 @@ export const api = {
     request(endpoints.overview, overviewSchema, { signal, protected: true }),
   disaster: (signal?: AbortSignal) =>
     request(endpoints.disaster, disasterSchema, { signal, protected: true }),
+  subscribers: (signal?: AbortSignal) =>
+    request(endpoints.subscribers, subscribersSchema, {
+      signal,
+      protected: true,
+    }),
+  deleteSubscriber: (id: string) =>
+    request(
+      `${endpoints.subscribers}/${encodeURIComponent(id)}`,
+      deleteSubscriberSchema,
+      { method: "DELETE", protected: true },
+    ),
   alerts: (signal?: AbortSignal) =>
     request(endpoints.alerts, alertsSchema, { signal, protected: true }),
+  triggerAlert: (body: TriggerAlertPayload) =>
+    request(endpoints.triggerAlert, triggerAlertResponseSchema, {
+      method: "POST",
+      body,
+      protected: true,
+      timeout: 30_000,
+    }),
   gateway: (signal?: AbortSignal) =>
     request(endpoints.gateway, gatewaySchema, { signal, protected: true }),
+  aiProviders: (signal?: AbortSignal) =>
+    request(endpoints.aiProviders, aiProvidersDashboardSchema, {
+      signal,
+      protected: true,
+    }),
+  updateAiProvider: (
+    provider: string,
+    body: {
+      api_key?: string;
+      clear_saved_key?: boolean;
+      model?: string;
+      fallback_model?: string;
+      is_primary?: boolean;
+      is_enabled?: boolean;
+      validate_before_save?: boolean;
+    },
+  ) =>
+    request(
+      `${endpoints.aiProviders}/${encodeURIComponent(provider)}`,
+      aiProviderUpdateResponseSchema,
+      { method: "PUT", body, protected: true, timeout: 20_000 },
+    ),
+  testAiProvider: (
+    provider: string,
+    body: { api_key?: string; model?: string } = {},
+  ) =>
+    request(
+      `${endpoints.aiProviders}/${encodeURIComponent(provider)}/test`,
+      aiProviderTestResponseSchema,
+      { method: "POST", body, protected: true, timeout: 20_000 },
+    ),
+  reports: (signal?: AbortSignal) =>
+    request(endpoints.reports, citizenReportsSchema, {
+      signal,
+      protected: true,
+    }),
+  updateReport: (
+    id: string,
+    body: {
+      status?: "new" | "in_progress" | "resolved" | "rejected";
+      priority?: "low" | "normal" | "high" | "critical";
+      admin_notes?: string;
+      notify_reporter?: boolean;
+    },
+  ) =>
+    request(
+      `${endpoints.reports}/${encodeURIComponent(id)}`,
+      updateCitizenReportResponseSchema,
+      { method: "PUT", body, protected: true, timeout: 20_000 },
+    ),
+  deleteReport: (id: string) =>
+    request(
+      `${endpoints.reports}/${encodeURIComponent(id)}`,
+      deleteCitizenReportSchema,
+      { method: "DELETE", protected: true },
+    ),
   health: (signal?: AbortSignal) =>
     request(endpoints.health, healthSchema, { signal }),
 };

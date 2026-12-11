@@ -1,0 +1,11 @@
+# Never bake secrets or local runtime artifacts into Docker images
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.db
+*.sqlite3
+volcano_cache.json
+*.log

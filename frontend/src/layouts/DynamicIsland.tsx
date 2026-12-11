@@ -11,7 +11,7 @@ import { onlineManager, useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Link } from "react-router-dom";
 import { queries } from "../api/queries";
-import { gatewayState, timestamp } from "../api/presentation";
+import { gatewayState, magmaState, timestamp } from "../api/presentation";
 import { Badge } from "../components/ui";
 
 const subscribeOnline = (listener: () => void) =>
@@ -42,6 +42,7 @@ export function DynamicIsland() {
 
   const newAlert = seen !== undefined && recentId !== null && seen !== recentId;
   const whatsApp = gatewayState(gateway.data);
+  const magma = magmaState(health.data?.magma_auth, health.isError);
   const apiUp = health.data?.status === "ok";
   const fetching = [health, gateway, overview, alerts].some(
     (query) => query.isFetching,
@@ -178,7 +179,9 @@ export function DynamicIsland() {
                 </div>
                 <div>
                   <dt>Koneksi MAGMA</dt>
-                  <dd>Belum tersedia</dd>
+                  <dd>
+                    <Badge tone={magma.tone}>{magma.label}</Badge>
+                  </dd>
                 </div>
                 <div>
                   <dt>Status permintaan</dt>

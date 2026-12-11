@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import secrets
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -21,24 +22,29 @@ class Settings:
     APP_NAME: str = os.getenv("APP_NAME", "LAVA - Asisten Kebencanaan Geologi PVMBG")
     APP_ENV: str = os.getenv("APP_ENV", "development")
 
-    # Database
-    DATABASE_URL: str = os.getenv(
-        "DATABASE_URL",
-        "postgresql+asyncpg://lava_user:lava_password@localhost:5435/lava_db",
-    )
-    SYNC_DATABASE_URL: str = os.getenv(
-        "SYNC_DATABASE_URL",
-        "postgresql+psycopg2://lava_user:lava_password@localhost:5435/lava_db",
-    )
+    # Database (configured via environment variables; local SQLite fallback avoids hardcoded credentials)
+    DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite+aiosqlite:///./lava_local.db")
+    SYNC_DATABASE_URL: str = os.getenv("SYNC_DATABASE_URL", "sqlite:///./lava_local.db")
 
     # MAGMA Indonesia Stakeholder API
     MAGMA_BASE_URL: str = os.getenv("BASE_URL", "https://vsi.esdm.go.id/data").strip().rstrip("/")
     MAGMA_APP_ID: str = os.getenv("APP_ID", "").strip()
     MAGMA_SECRET_KEY: str = os.getenv("SECRET_KEY", "").strip()
+    # Opsional: jika tim sudah memiliki Bearer token aktif (mis. dari Postman), bisa di-seed ke DB tanpa login ulang.
+    MAGMA_API_TOKEN: str = os.getenv("MAGMA_API_TOKEN", "").strip()
+    # Login MAGMA dibatasi 1x per jam per kredensial; token disimpan di DB dan dipakai ulang.
+    MAGMA_LOGIN_COOLDOWN_SECONDS: int = int(os.getenv("MAGMA_LOGIN_COOLDOWN_SECONDS", "3600"))
+    # Kredensial hackathon berlaku sampai 14 Desember 2026 07.00 WIB (= 00.00 UTC).
+    MAGMA_CREDENTIAL_EXPIRES_AT: str = os.getenv("MAGMA_CREDENTIAL_EXPIRES_AT", "2026-12-14T00:00:00").strip()
 
     # Multi-Provider LLM
     LLM_PROVIDER: str = os.getenv("LLM_PROVIDER", "groq").strip().lower()
     LLM_FALLBACK_ORDER: str = os.getenv("LLM_FALLBACK_ORDER", "groq,gemini,openrouter")
+    LLM_TOTAL_TIMEOUT_SECONDS: float = float(os.getenv("LLM_TOTAL_TIMEOUT_SECONDS", "15"))
+    CHAT_QUERY_TIMEOUT_SECONDS: float = float(os.getenv("CHAT_QUERY_TIMEOUT_SECONDS", "35"))
+    REGIONAL_DEEP_TRANSLATOR_FALLBACK: bool = _as_bool(
+        os.getenv("REGIONAL_DEEP_TRANSLATOR_FALLBACK"), False
+    )
 
     GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "").strip()
     GROQ_MODEL: str = os.getenv("GROQ_MODEL", "qwen/qwen3.8-27b").strip()
@@ -58,18 +64,20 @@ class Settings:
 
     # Evolution API (Direct WhatsApp Gateway)
     EVOLUTION_API_URL: str = os.getenv("EVOLUTION_API_URL", "http://localhost:8085").strip().rstrip("/")
-    EVOLUTION_API_KEY: str = os.getenv("EVOLUTION_API_KEY", "lava-hackathon-evolution-key").strip()
+    EVOLUTION_API_KEY: str = os.getenv("EVOLUTION_API_KEY", "").strip()
     EVOLUTION_INSTANCE: str = os.getenv("EVOLUTION_INSTANCE", "lava-assistant").strip()
     WEBHOOK_CALLBACK_URL: str = os.getenv(
         "WEBHOOK_CALLBACK_URL",
         "http://lava-backend:8000/api/v1/webhook/evolution",
     ).strip()
+    WEBHOOK_SECRET: str = os.getenv("WEBHOOK_SECRET", "").strip()
     WHATSAPP_IGNORE_GROUPS: bool = _as_bool(os.getenv("WHATSAPP_IGNORE_GROUPS"), True)
 
-    # Voice & Accessibility
+    # Voice & Accessibility (+ Upload Security Limits)
     TTS_DEFAULT_VOICE: str = os.getenv("TTS_DEFAULT_VOICE", "id-ID-GadisNeural").strip()
     TTS_MALE_VOICE: str = os.getenv("TTS_MALE_VOICE", "id-ID-ArdiNeural").strip()
     AUTO_VOICE_REPLY_ON_AUDIO: bool = _as_bool(os.getenv("AUTO_VOICE_REPLY_ON_AUDIO"), True)
+    MAX_AUDIO_UPLOAD_BYTES: int = int(os.getenv("MAX_AUDIO_UPLOAD_BYTES", str(10 * 1024 * 1024)))
 
     # Proactive Location-Based Alert Monitor
     ALERT_MONITOR_ENABLED: bool = _as_bool(os.getenv("ALERT_MONITOR_ENABLED"), True)
@@ -79,15 +87,25 @@ class Settings:
     DEFAULT_EARTHQUAKE_MIN_MAGNITUDE: float = float(os.getenv("DEFAULT_EARTHQUAKE_MIN_MAGNITUDE", "5.0"))
     DEFAULT_LANDSLIDE_ALERT_RADIUS_KM: float = float(os.getenv("DEFAULT_LANDSLIDE_ALERT_RADIUS_KM", "40"))
 
-    # Security & Admin Dashboard Auth
-    MS_KEY: str = os.getenv("MS_KEY", "lava-dev-api-key-change-me").strip()
-    JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "lava-pvmbg-hackathon-jwt-secret-key-2026-change-me").strip()
+    # Security & Admin Dashboard Auth (zero hardcoded secrets/passwords in source code)
+    CORS_ALLOW_ORIGINS: str = os.getenv(
+        "CORS_ALLOW_ORIGINS",
+        "http://localhost:5175,http://127.0.0.1:5175",
+    ).strip()
+    MS_KEY: str = os.getenv("MS_KEY", "").strip()
+    JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "").strip() or secrets.token_urlsafe(32)
     JWT_ALGORITHM: str = os.getenv("JWT_ALGORITHM", "HS256").strip()
     JWT_EXPIRATION_MINUTES: int = int(os.getenv("JWT_EXPIRATION_MINUTES", "480"))
+    AUTH_LOGIN_MAX_ATTEMPTS: int = int(os.getenv("AUTH_LOGIN_MAX_ATTEMPTS", "10"))
+    AUTH_LOGIN_WINDOW_SECONDS: int = int(os.getenv("AUTH_LOGIN_WINDOW_SECONDS", "300"))
 
     DEFAULT_ADMIN_NAME: str = os.getenv("DEFAULT_ADMIN_NAME", "Admin PVMBG").strip()
-    DEFAULT_ADMIN_EMAIL: str = os.getenv("DEFAULT_ADMIN_EMAIL", "admin@lava.pvmbg.go.id").strip()
-    DEFAULT_ADMIN_PASSWORD: str = os.getenv("DEFAULT_ADMIN_PASSWORD", "lavaadmin123").strip()
+    DEFAULT_ADMIN_EMAIL: str = os.getenv("DEFAULT_ADMIN_EMAIL", "").strip()
+    DEFAULT_ADMIN_PASSWORD: str = os.getenv("DEFAULT_ADMIN_PASSWORD", "").strip()
+
+    @property
+    def cors_origins(self) -> list[str]:
+        return [origin.strip() for origin in self.CORS_ALLOW_ORIGINS.split(",") if origin.strip()]
 
     @property
     def llm_provider_order(self) -> list[str]:

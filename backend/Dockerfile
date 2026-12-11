@@ -6,7 +6,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir --default-timeout=180 --retries=5 -r requirements.txt
+RUN pip install --no-cache-dir --default-timeout=180 --retries=5 --upgrade "pip>=26.3.1" "setuptools>=84.1.0" \
+    && pip install --no-cache-dir --default-timeout=180 --retries=5 -r requirements.txt
 
 COPY . .
 

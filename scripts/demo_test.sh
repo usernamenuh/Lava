@@ -3,7 +3,14 @@
 set -euo pipefail
 
 BASE_URL="${LAVA_URL:-http://localhost:8005}"
-API_KEY="${MS_KEY:-lava-dev-api-key-change-me}"
+API_KEY="${MS_KEY:-}"
+if [[ -z "${API_KEY}" && -f "backend/.env" ]]; then
+  API_KEY="$(grep -E '^MS_KEY=' backend/.env | head -n1 | cut -d= -f2- | tr -d '\r\n')"
+fi
+if [[ -z "${API_KEY}" ]]; then
+  echo "ERROR: Set MS_KEY di environment atau backend/.env sebelum menjalankan demo_test.sh." >&2
+  exit 1
+fi
 DEMO_PHONE="${DEMO_PHONE:-6281234567890}"
 
 echo "=== 1. Health Check ==="

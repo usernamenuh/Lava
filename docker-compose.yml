@@ -34,16 +34,12 @@ services:
       EVOLUTION_API_KEY: ${EVOLUTION_API_KEY:-lava-hackathon-evolution-key}
       EVOLUTION_INSTANCE: ${EVOLUTION_INSTANCE:-lava-assistant}
       WEBHOOK_CALLBACK_URL: http://lava-backend:8000/api/v1/webhook/evolution
+      REGIONAL_DEEP_TRANSLATOR_FALLBACK: "true"
     depends_on:
       lava-db:
         condition: service_healthy
     ports:
-      - "8005:8000"
-    volumes:
-      - ./data:/app/data:ro
-    dns:
-      - 8.8.8.8
-      - 1.1.1.1
+      - "127.0.0.1:8005:8000"
     extra_hosts:
       - "magma.esdm.go.id:103.87.161.61"
     healthcheck:
@@ -56,6 +52,8 @@ services:
   lava-frontend:
     build:
       context: ./frontend
+      network: host
+    container_name: lava-frontend
     restart: unless-stopped
     depends_on:
       lava-backend:

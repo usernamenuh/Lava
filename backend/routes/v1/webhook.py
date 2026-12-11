@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
+import hmac
 import logging
 import time
 from typing import Any, Optional
 
-from fastapi import APIRouter, BackgroundTasks, Request
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 
 from core.config import settings
 from db.session import async_session
 from services.evolution_client import clean_phone_number, evolution_client
 from services.whatsapp_processor import WhatsAppProcessor
+from services.whisper_transcriber import validate_base64_audio_payload
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -86,15 +88,22 @@ def parse_evolution_payload(payload: dict[str, Any]) -> Optional[dict[str, Any]]
         or (msg.get("listResponseMessage") or {}).get("title")
         or (msg.get("imageMessage") or {}).get("caption")
         or ""
-    ).strip()
+    ).strip()[:4000]
 
     latitude: Optional[float] = None
     longitude: Optional[float] = None
     location_name: Optional[str] = None
     if isinstance(loc_msg, dict):
-        latitude = loc_msg.get("degreesLatitude")
-        longitude = loc_msg.get("degreesLongitude")
-        location_name = (loc_msg.get("name") or loc_msg.get("address") or "").strip() or None
+        raw_lat = loc_msg.get("degreesLatitude")
+        raw_lon = loc_msg.get("degreesLongitude")
+        try:
+            if raw_lat is not None and raw_lon is not None:
+                f_lat, f_lon = float(raw_lat), float(raw_lon)
+                if -90.0 <= f_lat <= 90.0 and -180.0 <= f_lon <= 180.0:
+                    latitude, longitude = f_lat, f_lon
+        except (TypeError, ValueError):
+            latitude, longitude = None, None
+        location_name = (loc_msg.get("name") or loc_msg.get("address") or "").strip()[:255] or None
 
     is_audio = isinstance(audio_msg, dict)
     audio_mimetype = (audio_msg.get("mimetype") if is_audio else None) or "audio/ogg"
@@ -133,6 +142,18 @@ async def _process_webhook_in_background(parsed: dict[str, Any]) -> None:
             )
             return
 
+    if parsed.get("is_audio") and audio_base64:
+        try:
+            _, safe_mime = validate_base64_audio_payload(audio_base64, mimetype=audio_mimetype or "audio/ogg")
+            audio_mimetype = safe_mime
+        except ValueError as exc:
+            logger.warning("[WEBHOOK] Rejected audio media from %s: %s", parsed["phone_number"], exc)
+            await evolution_client.send_text(
+                parsed["phone_number"],
+                f"Maaf, pesan suara tidak dapat diproses: {exc}",
+            )
+            return
+
     try:
         async with async_session() as db:
             processor = WhatsAppProcessor(db)
@@ -154,6 +175,16 @@ async def _process_webhook_in_background(parsed: dict[str, Any]) -> None:
 @router.post("/evolution")
 async def evolution_webhook(request: Request, background_tasks: BackgroundTasks):
     """Receive Evolution API v2 MESSAGES_UPSERT webhooks directly (fast 200 ACK + async processing)."""
+    if settings.WEBHOOK_SECRET:
+        provided = (
+            request.headers.get("x-webhook-secret")
+            or request.headers.get("apikey")
+            or request.query_params.get("token")
+            or ""
+        ).strip()
+        if not provided or not hmac.compare_digest(provided, settings.WEBHOOK_SECRET):
+            raise HTTPException(status_code=401, detail="Webhook secret tidak valid.")
+
     try:
         payload = await request.json()
     except Exception:

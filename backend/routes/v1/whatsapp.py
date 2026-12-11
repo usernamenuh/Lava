@@ -2,30 +2,56 @@
 
 from __future__ import annotations
 
+import re
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.security import require_admin_or_api_key
 from db.session import get_db
 from services.whatsapp_processor import WhatsAppProcessor
+from services.whisper_transcriber import normalize_audio_mimetype, validate_base64_audio_payload
 
 router = APIRouter()
 
+_PHONE_ALLOWED_RE = re.compile(r"^[0-9A-Za-z@._:+-]{5,64}$")
+
 
 class WhatsAppAnalyzeRequest(BaseModel):
-    phone_number: str
-    user_input: str = ""
-    display_name: Optional[str] = None
-    latitude: Optional[float] = None
-    longitude: Optional[float] = None
-    location_name: Optional[str] = None
-    audio_base64: Optional[str] = None
-    audio_mimetype: Optional[str] = None
-    model: Optional[str] = None
+    phone_number: str = Field(..., min_length=5, max_length=64)
+    user_input: str = Field(default="", max_length=4000)
+    display_name: Optional[str] = Field(default=None, max_length=120)
+    latitude: Optional[float] = Field(default=None, ge=-90.0, le=90.0)
+    longitude: Optional[float] = Field(default=None, ge=-180.0, le=180.0)
+    location_name: Optional[str] = Field(default=None, max_length=255)
+    audio_base64: Optional[str] = Field(default=None, max_length=14_500_000)
+    audio_mimetype: Optional[str] = Field(default=None, max_length=100)
+    model: Optional[str] = Field(default=None, max_length=120)
     deliver_via_whatsapp: bool = False
+
+    @field_validator("phone_number")
+    @classmethod
+    def _validate_phone(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not _PHONE_ALLOWED_RE.fullmatch(cleaned):
+            raise ValueError("Format phone_number tidak valid.")
+        return cleaned
+
+    @model_validator(mode="after")
+    def _validate_coords_and_audio(self) -> "WhatsAppAnalyzeRequest":
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError("latitude dan longitude harus diisi bersamaan.")
+        if self.audio_base64 and self.audio_base64.strip():
+            _, safe_mime = validate_base64_audio_payload(
+                self.audio_base64,
+                mimetype=self.audio_mimetype or "audio/ogg",
+            )
+            self.audio_mimetype = safe_mime
+        elif self.audio_mimetype:
+            self.audio_mimetype = normalize_audio_mimetype(self.audio_mimetype)
+        return self
 
 
 @router.post("/analyze")

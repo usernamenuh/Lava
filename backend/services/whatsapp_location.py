@@ -223,22 +223,34 @@ def handle_whatsapp_location_query(
         f"Gunung api terdekat adalah Gunung {name} (berjarak {dist_str} km, Status {status_str}). {safety_text}",
     ]
 
-    # Enrich with MAGMA Geohazard awareness (earthquake / landslide zone) if available
+    # Enrich with MAGMA Geohazard awareness (volcano KRB / earthquake / landslide / tsunami zone)
     awareness = get_geohazard_location_awareness(lat, lon)
     if awareness:
         if not resolved.regency and awareness.get("kab_kota"):
             resolved.regency = str(awareness.get("kab_kota"))
         if not resolved.province and awareness.get("provinsi"):
             resolved.province = str(awareness.get("provinsi"))
-        eq_zone = (awareness.get("earthquake") or {}).get("kelas")
-        gm_zone = (awareness.get("ground_movement") or {}).get("kelas")
+        v_zone = awareness.get("volcano") if isinstance(awareness.get("volcano"), dict) else {}
+        eq_zone = (awareness.get("earthquake") or {}).get("kelas") if isinstance(awareness.get("earthquake"), dict) else None
+        gm_obj = awareness.get("ground_movement") if isinstance(awareness.get("ground_movement"), dict) else {}
+        gm_zone = gm_obj.get("unsur") or gm_obj.get("kelas")
+        ts_obj = awareness.get("tsunami") if isinstance(awareness.get("tsunami"), dict) else {}
+        ts_zone = ts_obj.get("kelas") or ts_obj.get("unsur") or ts_obj.get("namobj")
         zone_notes = []
+        if v_zone.get("namobj") or v_zone.get("indga"):
+            krb_lvl = f"KRB {v_zone['indga']}" if v_zone.get("indga") else "KRB Gunung Api"
+            v_label = f"{krb_lvl} Gunung {str(v_zone.get('namobj') or name).title()}"
+            if v_zone.get("remark"):
+                v_label += f" ({v_zone['remark']})"
+            zone_notes.append(f"Kawasan Rawan Gunung Api: {v_label}")
         if eq_zone:
             zone_notes.append(f"Kerentanan Gempa: {eq_zone}")
         if gm_zone:
             zone_notes.append(f"Kerentanan Gerakan Tanah: {gm_zone}")
+        if ts_zone:
+            zone_notes.append(f"Kerentanan Tsunami: {ts_zone}")
         if zone_notes:
-            lines.append("\nProfil Kerentanan Geologi Lokasi Anda:\n- " + "\n- ".join(zone_notes))
+            lines.append("\nProfil Kerentanan Geologi Lokasi Anda (MAGMA Indonesia, PVMBG):\n- " + "\n- ".join(zone_notes))
 
     others = ranked[1:]
     if others:

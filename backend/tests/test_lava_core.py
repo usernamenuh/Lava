@@ -21,6 +21,8 @@ os.environ["ALERT_MONITOR_ENABLED"] = "false"
 os.environ["MS_KEY"] = "test-lava-ms-key"
 os.environ["DEFAULT_ADMIN_EMAIL"] = "admin@lava.pvmbg.go.id"
 os.environ["DEFAULT_ADMIN_PASSWORD"] = "testpass123"
+os.environ["APP_ID"] = ""
+os.environ["SECRET_KEY"] = ""
 os.environ["GROQ_API_KEY"] = ""
 os.environ["GEMINI_API_KEY"] = ""
 os.environ["OPENROUTER_API_KEY"] = ""
@@ -74,7 +76,7 @@ AUTH_HEADERS = {"Authorization": "Bearer test-lava-ms-key"}
 
 @pytest.fixture(scope="module")
 def client():
-    with patch("services.magma_auth.auto_login", return_value=False):
+    with patch("main.bootstrap_token", return_value=False):
         with TestClient(app) as c:
             yield c
     if TEST_DB_PATH.exists():
@@ -381,48 +383,26 @@ def test_inline_voice_command_and_consent_decline(client: TestClient):
         assert r_decline.json()["consent_saved"] is False
 
 
-def test_local_dataset_eruption_and_replay_alert(client: TestClient):
-    # Verify real local data/ files are loaded when MAGMA stakeholder keys are absent
-    r_eruption = client.post(
-        "/api/v1/whatsapp/analyze",
-        headers=AUTH_HEADERS,
-        json={"phone_number": "628555555555", "user_input": "Bagaimana erupsi terakhir Gunung Karangetang?"},
+def test_magma_fail_closed_without_local_test_data(client: TestClient):
+    """When MAGMA Stakeholder credentials are absent, LAVA must fail closed (never serve stale local test data)."""
+    r_login = client.post(
+        "/api/v1/auth/login",
+        json={"email": settings.DEFAULT_ADMIN_EMAIL, "password": settings.DEFAULT_ADMIN_PASSWORD},
     )
-    assert r_eruption.status_code == 200
-    out = r_eruption.json()["output"]
-    assert "Karangetang" in out
-    assert "700" in out or "900" in out or "seismogram" in out.lower()
+    assert r_login.status_code == 200
+    jwt_headers = {"Authorization": f"Bearer {r_login.json()['access_token']}"}
 
-    # Register a user near Semeru (Lumajang) and replay real Semeru eruption from data/
-    with patch("services.whatsapp_location.geolocator.reverse", side_effect=Exception("offline test")):
-        r_loc = client.post(
-            "/api/v1/whatsapp/analyze",
-            headers=AUTH_HEADERS,
-            json={"phone_number": "628666666666", "latitude": -8.13, "longitude": 113.02, "location_name": "Lumajang, Jawa Timur"},
-        )
-        assert r_loc.status_code == 200
-        r_ok = client.post(
-            "/api/v1/whatsapp/analyze",
-            headers=AUTH_HEADERS,
-            json={"phone_number": "628666666666", "user_input": "SETUJU"},
-        )
-        assert r_ok.status_code == 200
-
-    r_replay = client.post(
-        "/api/v1/admin/alerts/replay-dataset",
-        headers=AUTH_HEADERS,
-        json={"volcano_code": "SMR", "radius_km": 40.0, "dry_run": True},
-    )
-    assert r_replay.status_code == 200
-    body = r_replay.json()
-    assert body["matched_users"] >= 1
-    assert "Semeru" in body["title"]
+    r_summary = client.get("/api/v1/admin/disasters/summary", headers=jwt_headers)
+    assert r_summary.status_code == 200
+    body = r_summary.json()
+    assert body["volcanoes"]["total_monitored"] == 0
+    assert body["latest_eruptions"] == []
+    assert "local_eruption_dataset" not in body
 
 
-def test_magma_csv_categories_and_explicit_regional_requests(client: TestClient):
+def test_explicit_regional_language_requests():
     from services.regional_language import extract_explicit_language_request
 
-    # 1. Explicit in-sentence regional language request & 1-word regional detection
     code, stripped = extract_explicit_language_request("Jelaskan status Gunung Merapi pakai bahasa Sunda")
     assert code == "su"
     assert "Merapi" in stripped
@@ -430,71 +410,6 @@ def test_magma_csv_categories_and_explicit_regional_requests(client: TestClient)
     assert detect_regional_language_heuristic("Merapi saiki status apa?") == "jv"
     assert detect_regional_language_heuristic("Gunuang Marapi aman?") == "min"
     assert detect_regional_language_heuristic("Boha kabar Gunung Sinabung?") == "bbc"
-
-    # 2. VAR Recommendation from magma_indonesia_2026-12-09.csv (Merapi)
-    r_var = client.post(
-        "/api/v1/whatsapp/analyze",
-        headers=AUTH_HEADERS,
-        json={"phone_number": "628777777771", "user_input": "Rekomendasi resmi Gunung Merapi"},
-    )
-    assert r_var.status_code == 200
-    assert "Boyong" in r_var.json()["output"] or "Rekomendasi" in r_var.json()["output"]
-
-    # 3. VONA (Aviation alert)
-    r_vona = client.post(
-        "/api/v1/whatsapp/analyze",
-        headers=AUTH_HEADERS,
-        json={"phone_number": "628777777771", "user_input": "Apa VONA terbaru Gunung Semeru?"},
-    )
-    assert r_vona.status_code == 200
-    assert r_vona.json()["intent"] == "VONA"
-    assert "ORANGE" in r_vona.json()["output"]
-
-    # 4. CCTV, Peta KRB, Glosarium, Gerakan Tanah, Statistik & Klasifikasi
-    r_cctv = client.post(
-        "/api/v1/whatsapp/analyze",
-        headers=AUTH_HEADERS,
-        json={"phone_number": "628777777771", "user_input": "Link CCTV Gunung Bromo"},
-    )
-    assert r_cctv.status_code == 200
-    assert r_cctv.json()["intent"] == "ASSET_CCTV"
-    assert "http" in r_cctv.json()["output"]
-
-    r_krb = client.post(
-        "/api/v1/whatsapp/analyze",
-        headers=AUTH_HEADERS,
-        json={"phone_number": "628777777771", "user_input": "Peta KRB Gunung Agung"},
-    )
-    assert r_krb.status_code == 200
-    assert r_krb.json()["intent"] == "ASSET_PETA_KRB"
-    assert "Agung" in r_krb.json()["output"]
-
-    r_glos = client.post(
-        "/api/v1/whatsapp/analyze",
-        headers=AUTH_HEADERS,
-        json={"phone_number": "628777777771", "user_input": "Apa itu Active Degassing?"},
-    )
-    assert r_glos.status_code == 200
-    assert r_glos.json()["intent"] == "GLOSSARY"
-    assert "gas vulkanik" in r_glos.json()["output"].lower()
-
-    r_gm = client.post(
-        "/api/v1/whatsapp/analyze",
-        headers=AUTH_HEADERS,
-        json={"phone_number": "628777777771", "user_input": "Laporan gerakan tanah di Natuna"},
-    )
-    assert r_gm.status_code == 200
-    assert r_gm.json()["intent"] == "GROUND_MOVEMENT"
-    assert "Natuna" in r_gm.json()["output"]
-
-    r_klas = client.post(
-        "/api/v1/whatsapp/analyze",
-        headers=AUTH_HEADERS,
-        json={"phone_number": "628777777771", "user_input": "Klasifikasi tipe gunung api Gunung Agung"},
-    )
-    assert r_klas.status_code == 200
-    assert r_klas.json()["intent"] == "VOLCANO_CLASSIFICATION"
-    assert "Tipe A" in r_klas.json()["output"]
 
 
 def test_admin_login_and_bearer_contract(client):
@@ -547,3 +462,250 @@ def test_admin_role_and_registration_require_authorization(client):
         db.commit()
         assert client.post("/api/v1/auth/login", json=credentials).status_code == 403
         assert client.get("/api/v1/auth/me", headers=headers).status_code == 401
+
+
+def test_magma_token_persisted_and_login_rate_limited(client: TestClient):
+    """Login MAGMA maks 1x/jam: token disimpan di DB dan dipakai ulang setelah restart."""
+    from unittest.mock import MagicMock
+
+    from services import magma_auth
+
+    fake_resp = MagicMock()
+    fake_resp.raise_for_status.return_value = None
+    fake_resp.json.return_value = {
+        "token": "test-magma-bearer-token-123456",
+        "type": "Bearer",
+        "days_remaining": 4,
+        "expired_at": "2026-12-14 00:00:00",
+    }
+
+    with (
+        patch.object(settings, "MAGMA_APP_ID", "test-app-id"),
+        patch.object(settings, "MAGMA_SECRET_KEY", "test-secret"),
+        patch.object(settings, "MAGMA_CREDENTIAL_EXPIRES_AT", "2099-01-01T00:00:00"),
+        patch("services.magma_auth.requests.post", return_value=fake_resp) as mock_post,
+    ):
+        magma_auth.API_TOKEN = None
+        assert magma_auth.auto_login() is True
+        assert mock_post.call_count == 1
+
+        # Percobaan kedua dalam 1 jam harus ditolak tanpa memanggil MAGMA.
+        assert magma_auth.auto_login() is False
+        assert mock_post.call_count == 1
+        assert magma_auth.seconds_until_login_allowed() > 3500
+
+        # Simulasi restart backend: token di memori hilang, harus dimuat dari DB tanpa login.
+        magma_auth.API_TOKEN = None
+        magma_auth._TOKEN_LOADED = False
+        assert magma_auth.bootstrap_token() is True
+        assert mock_post.call_count == 1
+        assert magma_auth.get_auth_header() == {"Authorization": "Bearer test-magma-bearer-token-123456"}
+
+        status = magma_auth.get_token_status()
+        assert status["has_token"] is True
+        assert "token" not in {k for k in status if k not in ("has_token",)}
+        assert "test-magma-bearer-token" not in str(status)
+
+    magma_auth.API_TOKEN = None
+    magma_auth._TOKEN_LOADED = False
+
+
+def test_magma_v2_normalization_and_ttl_cache():
+    """Verify MAGMA v2 HTML cleanup, VONA filter endpoint, and server-side TTL caching."""
+    from services import magma_client
+
+    magma_client.clear_cache()
+    cleaned = magma_client.clean_magma_html(
+        '<p style="text-align: justify;">Gempa <strong>M 5.5</strong></p><ol><li>Tetap tenang</li><li>Ikuti BPBD</li></ol>'
+    )
+    assert cleaned is not None
+    assert "<p" not in cleaned
+    assert "Gempa M 5.5" in cleaned
+    assert "- Tetap tenang" in cleaned
+
+    vona_payload = {
+        "data": [
+            {
+                "uuid": "u1",
+                "noticenumber": "2026SMR001",
+                "issued": "2026-12-10 10:00:00",
+                "code_id": "SMR",
+                "volcano": "Semeru",
+                "cu_code": "ORANGE",
+                "prev_code": "ORANGE",
+                "description": "Eruption with volcanic ash cloud.",
+                "share": {"url": "https://magma.esdm.go.id/volcano/vona/issued/u1/detail"},
+            }
+        ]
+    }
+    with (
+        patch.object(settings, "MAGMA_APP_ID", "test-app"),
+        patch.object(settings, "MAGMA_SECRET_KEY", "test-secret"),
+        patch("services.magma_client.call_api", return_value=vona_payload) as mock_call,
+    ):
+        r1 = magma_client.get_vona_records(volcano_code="SMR", limit=5)
+        r2 = magma_client.get_vona_records(volcano_code="SMR", limit=5)
+        assert mock_call.call_count == 1  # second call served from TTL cache
+        assert "/api/v2/volcano/vona/filter" in mock_call.call_args.args[0]
+        assert r1[0]["nama_gunung_api"] == "Semeru"
+        assert r1[0]["source"] == "MAGMA Indonesia, PVMBG"
+        assert r1[0]["source_url"] == "https://magma.esdm.go.id/volcano/vona/issued/u1/detail"
+        assert r2 == r1
+
+    magma_client.clear_cache()
+
+
+def test_ai_provider_encrypted_key_usage_and_quota_monitoring(client: TestClient):
+    """Verify write-only encrypted AI API key management, usage counting, and near-limit alerts."""
+    from unittest.mock import MagicMock
+
+    from services import ai_config_service
+
+    # 1. Encryption roundtrip & tamper rejection
+    raw_secret = "gsk_super_secret_test_key_987654321"
+    enc = ai_config_service.encrypt_secret(raw_secret)
+    assert enc.startswith("enc1:")
+    assert raw_secret not in enc
+    assert ai_config_service.decrypt_secret(enc) == raw_secret
+    assert ai_config_service.decrypt_secret(enc[:-2] + "XX") is None
+
+    # 2. Admin login
+    r_login = client.post(
+        "/api/v1/auth/login",
+        json={"email": settings.DEFAULT_ADMIN_EMAIL, "password": settings.DEFAULT_ADMIN_PASSWORD},
+    )
+    assert r_login.status_code == 200
+    jwt_headers = {"Authorization": f"Bearer {r_login.json()['access_token']}"}
+
+    # 3. Invalid key rejected when validate_before_save=True
+    bad_resp = MagicMock()
+    bad_resp.status_code = 401
+    bad_resp.headers = {}
+    bad_resp.json.return_value = {"error": {"message": "Invalid API Key"}}
+    with patch("services.ai_config_service.requests.post", return_value=bad_resp):
+        r_bad = client.put(
+            "/api/v1/admin/ai/providers/groq",
+            headers=jwt_headers,
+            json={"api_key": "gsk_invalid_key_1234", "validate_before_save": True},
+        )
+        assert r_bad.status_code == 400
+
+    # 4. Valid key accepted, encrypted in DB, rate-limit headers captured, raw key never leaked
+    ok_resp = MagicMock()
+    ok_resp.status_code = 200
+    ok_resp.headers = {
+        "x-ratelimit-limit-requests": "1000",
+        "x-ratelimit-remaining-requests": "150",  # 15% remaining -> near_limit!
+        "x-ratelimit-reset-requests": "4m12s",
+        "x-ratelimit-limit-tokens": "6000",
+        "x-ratelimit-remaining-tokens": "5200",
+        "x-ratelimit-reset-tokens": "9s",
+    }
+    ok_resp.json.return_value = {
+        "choices": [{"message": {"content": "OK"}}],
+        "usage": {"prompt_tokens": 12, "completion_tokens": 3, "total_tokens": 15},
+    }
+    with patch("services.ai_config_service.requests.post", return_value=ok_resp):
+        r_save = client.put(
+            "/api/v1/admin/ai/providers/groq",
+            headers=jwt_headers,
+            json={
+                "api_key": raw_secret,
+                "model": "llama-3.3-70b-versatile",
+                "is_primary": True,
+                "validate_before_save": True,
+            },
+        )
+        assert r_save.status_code == 200
+        assert raw_secret not in r_save.text
+
+        # Run explicit test call and verify quota tracking + near_limit detection
+        r_test = client.post("/api/v1/admin/ai/providers/groq/test", headers=jwt_headers, json={})
+        assert r_test.status_code == 200
+        assert r_test.json()["result"]["ok"] is True
+
+    r_get = client.get("/api/v1/admin/ai/providers", headers=jwt_headers)
+    assert r_get.status_code == 200
+    assert raw_secret not in r_get.text
+    payload = r_get.json()
+    groq_card = next(p for p in payload["providers"] if p["provider"] == "groq")
+    assert groq_card["configured"] is True
+    assert groq_card["key_source"] == "database"
+    assert groq_card["key_hint"] == "gsk_••••4321"
+    assert groq_card["model"] == "llama-3.3-70b-versatile"
+    assert groq_card["limit_status"] == "near_limit"
+    assert groq_card["rate_limit"]["remaining_requests"] == 150
+    assert groq_card["rate_limit"]["limit_requests"] == 1000
+    assert groq_card["usage_today"]["requests"] >= 2
+    assert groq_card["usage_today"]["total_tokens"] >= 30
+    assert len(payload["recent_logs"]) >= 2
+
+    # 5. Clear saved DB key override cleanly
+    r_clear = client.put(
+        "/api/v1/admin/ai/providers/groq",
+        headers=jwt_headers,
+        json={"clear_saved_key": True, "validate_before_save": False},
+    )
+    assert r_clear.status_code == 200
+    ai_config_service.invalidate_config_cache()
+
+
+def test_volcano_entity_shielding_ambiguous_guards_and_regional_continuity():
+    """Verify common-word volcano guards, entity shielding across translation, and multi-turn dialect stickiness."""
+    from services.regional_language import detect_and_translate_to_indonesian
+    from utils.extraction import detect_volcano_codes, restore_volcano_entities, shield_volcano_entities
+
+    volcanoes = [
+        {"ga_code": "IBU", "ga_nama_gapi": "Ibu", "ga_status": 2},
+        {"ga_code": "IYA", "ga_nama_gapi": "Iya", "ga_status": 2},
+        {"ga_code": "GED", "ga_nama_gapi": "Gede", "ga_status": 1},
+        {"ga_code": "BAT", "ga_nama_gapi": "Batur", "ga_status": 1},
+        {"ga_code": "LWK", "ga_nama_gapi": "Lewotobi Laki-laki", "ga_status": 2},
+        {"ga_code": "MER", "ga_nama_gapi": "Merapi", "ga_status": 3},
+        {"ga_code": "MAR", "ga_nama_gapi": "Marapi", "ga_status": 2},
+    ]
+
+    # Exact & live code matching
+    assert detect_volcano_codes("Kumaha aktivitas gunung ibu", volcanoes) == ["IBU"]
+    assert detect_volcano_codes("status gunung iya sekarang", volcanoes) == ["IYA"]
+    assert detect_volcano_codes("status gunung gede ayeuna", volcanoes) == ["GED"]
+    assert detect_volcano_codes("kondisi lewotobi laki-laki", volcanoes) == ["LWK"]
+    assert detect_volcano_codes("status gunung marapi", volcanoes) == ["MAR"]
+    assert detect_volcano_codes("status gunung merapi", volcanoes) == ["MER"]
+
+    # Ambiguous common-word guards MUST NOT false-trigger
+    assert detect_volcano_codes("iya terima kasih", volcanoes) is None
+    assert detect_volcano_codes("tadi ada gempa gede di bandung", volcanoes) is None
+    assert detect_volcano_codes("ibu saya tinggal di sleman", volcanoes) is None
+    assert detect_volcano_codes("batur abdi bade ka kota", volcanoes) is None
+
+    # Entity shield survives aggressive mistranslation
+    shielded, placeholders, codes = shield_volcano_entities("Kumaha aktivitas gunung ibu", volcanoes)
+    assert codes == ["IBU"]
+    assert "VOLCANO_ENTITY_0" in shielded
+    assert restore_volcano_entities("Bagaimana aktivitas VOLCANO_ENTITY_0", placeholders) == "Bagaimana aktivitas Gunung Ibu"
+
+    # Simulated LLM translator that preserves placeholder -> exact canonical Gunung Ibu preserved
+    with patch(
+        "services.regional_language.model_chat",
+        return_value='{"detected_lang": "su", "indonesian_text": "Bagaimana aktivitas VOLCANO_ENTITY_0"}',
+    ):
+        prep = detect_and_translate_to_indonesian(
+            "Kumaha aktivitas gunung ibu",
+            preferred_language="auto",
+            volcano_list=volcanoes,
+        )
+        assert prep.detected_language == "su"
+        assert prep.target_language == "su"
+        assert prep.preserved_volcano_codes == ["IBU"]
+        assert "Gunung Ibu" in prep.indonesian_query
+
+    # Multi-turn continuity: short neutral reply "Gunung ibu" after Sundanese keeps Sundanese!
+    prep_turn2 = detect_and_translate_to_indonesian(
+        "Gunung ibu",
+        preferred_language="auto",
+        previous_language="su",
+        volcano_list=volcanoes,
+    )
+    assert prep_turn2.target_language == "su"
+    assert prep_turn2.preserved_volcano_codes == ["IBU"]

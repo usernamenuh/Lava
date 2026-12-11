@@ -25,7 +25,8 @@ const AiMonitoring = lazy(
 const Reports = lazy(() => import("../features/reports/Reports"));
 
 function Guard() {
-  const { admin, reason } = useAuth();
+  const { admin, restoring, reason } = useAuth();
+  if (restoring) return <Busy />;
   if (admin) return <Outlet />;
   return <Navigate replace to={reason === "forbidden" ? "/403" : "/login"} />;
 }

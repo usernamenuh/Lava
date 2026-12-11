@@ -20,6 +20,7 @@ import {
   deliveryByDay,
   deliveryTotals,
   gatewayState,
+  magmaState,
   number,
 } from "../../api/presentation";
 import {
@@ -48,6 +49,7 @@ export default function Dashboard() {
     ],
   });
   const whatsapp = gatewayState(gateway.data);
+  const magma = magmaState(health.data?.magma_auth, health.isError);
   const totals = alerts.data ? deliveryTotals(alerts.data.items) : undefined;
   const fetching = [overview, alerts, health, gateway].some(
     (query) => query.isFetching,
@@ -103,7 +105,7 @@ export default function Dashboard() {
             />
             <MetricCard
               icon={<UsersRound size={17} />}
-              label="Pelanggan aktif"
+              label="Pengguna lokasi aktif"
               value={number(kpi.active_location_subscribers)}
               hint="Notifikasi diaktifkan"
             />
@@ -197,7 +199,7 @@ export default function Dashboard() {
                 Koneksi MAGMA
               </dt>
               <dd>
-                <Badge tone="muted">Belum tersedia</Badge>
+                <Badge tone={magma.tone}>{magma.label}</Badge>
               </dd>
             </div>
             <div>

@@ -8,11 +8,16 @@ OFFER_MARKER = "💬"
 
 # Affirmation matches Indonesian + common regional Indonesian responses (single or combined, e.g. "ya setuju", "nggih setuju", "muhun mangga")
 _AFFIRM_WORD = (
-    r"(?:ya+|iy+a+|iyes|y|yup|yap|yoi|boleh|mau|oke+|ok|okay|okey|siap|lanjut|lanjutkan|tentu|"
-    r"silakan|silahkan|gas+|betul|benar|setuju|aktif|aktifkan|simpan|"
+    r"(?:ya+|iy+a+|iyes|y|yup|yap|yoi|boleh|mau|oke+|okeh|ok|okay|okey|siap|lanjut|lanjutkan|tentu|"
+    r"silakan|silahkan|gas+|betul|benar|setuju+|satuju|sarujuk|saruju|acc|deal|aktif|aktifkan|simpan|"
     r"nggih|injih|iyo+|monggo|muhun|sumuhun|enya|mangga|inggih|yes|yeah|yep|sure|agree)"
 )
-_POLITE_TAIL = r"(?:dong|deh|tolong|please|saja|aja|kak|min|sih|banget|lah|pak|bu|mas|mbak|kang|teh|da|uni|terima\s+kasih|makasih|thanks)"
+_POLITE_TAIL = r"(?:dong|deh|tolong|please|saja|aja|kak|min|sih|banget|lah|pak|bu|mas|mbak|kang|teh|da|uni)"
+
+GRATITUDE_RE = re.compile(
+    r"(?i)\b(?:terima\s*kasih|terimakasih|makasih|makasi|trims|tengkyu|matur\s*nuwun|hatur\s*nuhun|"
+    r"suksma|tarimo\s*kasiah|mauliate|sakalangkong|thanks|thank\s+you|thx)\b"
+)
 
 AFFIRM_RE = re.compile(
     rf"^\s*{_AFFIRM_WORD}(?:[\s,]+(?:{_AFFIRM_WORD}|{_POLITE_TAIL})){{0,4}}\s*[.!?]*\s*$",

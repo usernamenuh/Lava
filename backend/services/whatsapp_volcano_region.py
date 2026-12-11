@@ -8,6 +8,13 @@ import re
 from services.magma_client import get_mount_code
 
 STATUS_NAMES = {1: "Normal", 2: "Waspada", 3: "Siaga", 4: "Awas"}
+ROMAN_LEVELS = {1: "I", 2: "II", 3: "III", 4: "IV"}
+
+
+def _level_label(level: int | None) -> str:
+    if level in STATUS_NAMES:
+        return f"Level {ROMAN_LEVELS[level]} ({STATUS_NAMES[level]})"
+    return "Belum diketahui"
 
 
 def _provinces(item: dict) -> list[str]:
@@ -66,15 +73,13 @@ def regional_volcano_answer(question: str, volcanoes: list[dict]) -> tuple[str, 
         )
         examples = sorted(matches, key=lambda item: str(item.get("ga_nama_gapi") or ""))[:3]
         answer += "\nContoh gunung yang terpantau:\n" + "\n".join(
-            f"{idx}. {item.get('ga_nama_gapi')} — Level {item.get('ga_status')} "
-            f"({STATUS_NAMES.get(item.get('ga_status'), 'Belum diketahui')})"
+            f"{idx}. {item.get('ga_nama_gapi')} — {_level_label(item.get('ga_status'))}"
             for idx, item in enumerate(examples, 1)
         )
     else:
         lines = [f"Gunung api di {province} {criterion} menurut data PVMBG ({len(selected)} gunung):"]
         for idx, item in enumerate(selected, 1):
-            status = STATUS_NAMES.get(item.get("ga_status"), "Belum diketahui")
-            lines.append(f"{idx}. {item.get('ga_nama_gapi')} — Level {item.get('ga_status')} ({status})")
+            lines.append(f"{idx}. {item.get('ga_nama_gapi')} — {_level_label(item.get('ga_status'))}")
         answer = "\n".join(lines)
     return answer, selected or matches
 
@@ -108,7 +113,11 @@ def ranked_volcano_answer(question: str, volcanoes: list[dict]) -> tuple[str, li
         f"Berikut {len(chosen)} gunung dengan tingkat kewaspadaan tertinggi saat ini:"
     ]
     for idx, item in enumerate(chosen, 1):
-        lines.append(f"{idx}. {item['ga_nama_gapi']} — Level {item['ga_status']} ({STATUS_NAMES[item['ga_status']]})")
+        prov = str(item.get("ga_prov_gapi") or "").strip()
+        prov_suffix = f" ({prov})" if prov and prov.lower() != "none" else ""
+        lines.append(f"{idx}. {item['ga_nama_gapi']} — {_level_label(item.get('ga_status'))}{prov_suffix}")
+    lines.append("\nCatatan: Tingkat status kewaspadaan tidak sama dengan jumlah kejadian erupsi.")
+    lines.append("Sumber: MAGMA Indonesia, PVMBG — https://magma.esdm.go.id/")
     return "\n".join(lines), chosen
 
 
@@ -116,6 +125,8 @@ async def answer_ranked_volcano_query(question: str) -> tuple[str, list[dict]] |
     if not re.search(r"(?i)\btop\s*\d+\b|paling\s+aktif|teraktif", question):
         return None
     volcanoes = await asyncio.to_thread(get_mount_code)
+    if not volcanoes:
+        return None
     return ranked_volcano_answer(question, volcanoes or [])
 
 

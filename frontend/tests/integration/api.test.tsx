@@ -180,4 +180,72 @@ describe("monitoring data semantics", () => {
       "https://magma.esdm.go.id/",
     );
   });
+
+  it("parses citizen reports inbox and admin follow-up responses", async () => {
+    setApiSession("admin-token");
+    const sampleReport = {
+      id: "rep-1",
+      reference_code: "LAP-20261211-AB12",
+      phone_masked: "62812****7890",
+      reporter_name: "Warga Uji",
+      category: "landslide",
+      category_label: "Gerakan Tanah / Longsor",
+      title: "Jalan tertutup longsor",
+      area: "Kec. Cililin, Kabupaten Bandung Barat",
+      regency: "Kabupaten Bandung Barat",
+      province: "Jawa Barat",
+      latitude: -6.9512,
+      longitude: 107.4561,
+      description: "Tanah longsor menutup jalan desa sejak pagi.",
+      input_type: "text",
+      language: "id",
+      status: "new",
+      status_label: "Baru Masuk",
+      priority: "high",
+      priority_label: "Tinggi",
+      admin_notes: null,
+      handled_by: null,
+      handled_at: null,
+      notified_reporter_at: null,
+      created_at: "2026-12-11T02:00:00",
+      updated_at: "2026-12-11T02:00:00",
+    };
+
+    server.use(
+      mock.get(base + "/api/v1/admin/reports", () =>
+        HttpResponse.json({
+          status: "success",
+          total: 1,
+          counts: { total: 1, new: 1, in_progress: 0, resolved: 0, rejected: 0 },
+          items: [sampleReport],
+        }),
+      ),
+      mock.put(base + "/api/v1/admin/reports/rep-1", () =>
+        HttpResponse.json({
+          status: "success",
+          whatsapp_notified: true,
+          whatsapp_error: null,
+          item: {
+            ...sampleReport,
+            status: "in_progress",
+            status_label: "Sedang Ditindaklanjuti",
+            admin_notes: "Diteruskan ke BPBD.",
+            handled_by: "admin@lava.id",
+          },
+        }),
+      ),
+    );
+
+    const list = await api.reports();
+    expect(list.counts.new).toBe(1);
+    expect(list.items[0].reference_code).toBe("LAP-20261211-AB12");
+
+    const updated = await api.updateReport("rep-1", {
+      status: "in_progress",
+      admin_notes: "Diteruskan ke BPBD.",
+      notify_reporter: true,
+    });
+    expect(updated.whatsapp_notified).toBe(true);
+    expect(updated.item.status).toBe("in_progress");
+  });
 });

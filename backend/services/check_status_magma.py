@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from rapidfuzz import fuzz
 
 from services.magma_client import get_mount_code
@@ -29,10 +31,17 @@ INTENT_KEYWORDS = {
 }
 
 STATUS_MAP = {
-    1: "Level I: Normal (Aman/Dapat Didaki)",
-    2: "Level II: Waspada - TIDAK AMAN/DITUTUP",
-    3: "Level III: Siaga - TIDAK AMAN/DITUTUP",
-    4: "Level IV: Awas - TIDAK AMAN/DITUTUP",
+    1: "Level I (Normal)",
+    2: "Level II (Waspada)",
+    3: "Level III (Siaga)",
+    4: "Level IV (Awas)",
+}
+
+INTENT_LEVEL_LABELS = {
+    "LEVEL_1": "Level I (Normal)",
+    "LEVEL_2": "Level II (Waspada)",
+    "LEVEL_3": "Level III (Siaga)",
+    "LEVEL_4": "Level IV (Awas)",
 }
 
 STATUS_EMOJI = {1: "🟢", 2: "🟡", 3: "🟠", 4: "🔴"}
@@ -104,7 +113,7 @@ def filter_data_by_intent(api_response, intent: str):
     return grouped
 
 
-def format_volcano_status_markdown(filtered_data, intent: str | None = None) -> str:
+def format_volcano_status_markdown(filtered_data, intent: str | None = None, user_input: str = "") -> str:
     if not filtered_data:
         return "Tidak ditemukan gunung berapi dengan kriteria yang Anda cari."
 
@@ -129,17 +138,36 @@ def format_volcano_status_markdown(filtered_data, intent: str | None = None) -> 
     c2 = len(grouped.get(2, []))
     c1 = len(grouped.get(1, []))
 
+    asks_climbing_safety = bool(
+        re.search(r"(?i)\b(aman(?:kah)?|didaki|mendaki|pendakian|daki|naik|dibuka|bisa\s+didaki|dapat\s+didaki)\b", user_input or "")
+    )
+    verdict_prefix = ""
+    if intent == "LEVEL_1" and asks_climbing_safety:
+        verdict_prefix = (
+            "📌 Kesimpulan: LAVA tidak dapat memastikan gunung mana yang aman didaki hanya dari status vulkanik, "
+            "karena status Level I (Normal) bukan izin pendakian maupun jaminan bebas bahaya kawah atau cuaca. "
+            "Sebagai referensi awal dari data MAGMA PVMBG, berikut daftar gunung api berstatus Level I (Normal) saat ini — "
+            "tetap periksa rekomendasi khusus PVMBG dan izin pengelola jalur/BPBD setempat.\n\n"
+        )
+    elif intent == "UNSAFE_ALL":
+        verdict_prefix = (
+            "📌 Kesimpulan: Berikut gunung api berstatus di atas Normal (Level II–IV) dengan potensi bahaya vulkanik meningkat "
+            "sehingga area kawah dan zona bahayanya harus dijauhi sesuai rekomendasi resmi PVMBG.\n\n"
+        )
+
     if intent in ("ACTIVE_ELEVATED", "UNSAFE_ALL"):
         intro = (
+            f"{verdict_prefix}"
             "Berikut daftar gunung api di Indonesia yang saat ini berstatus aktif di atas Normal "
             "berdasarkan data resmi PVMBG - Badan Geologi:\n\n"
             f"📊 Ringkasan: 🔴 Awas (Level IV): {c4} | 🟠 Siaga (Level III): {c3} | 🟡 Waspada (Level II): {c2} "
             f"(Total: {total_count} gunung berstatus ditingkatkan)."
         )
-    elif intent in ("LEVEL_1", "LEVEL_2", "LEVEL_3", "LEVEL_4"):
-        lvl = intent.replace("LEVEL_", "")
+    elif intent in INTENT_LEVEL_LABELS:
+        lvl_label = INTENT_LEVEL_LABELS[intent]
         intro = (
-            f"Berikut daftar gunung api di Indonesia dengan status Level {lvl} "
+            f"{verdict_prefix}"
+            f"Berikut daftar gunung api di Indonesia dengan status {lvl_label} "
             "berdasarkan data resmi PVMBG - Badan Geologi:\n\n"
             f"📊 Total: {total_count} gunung api terpantau."
         )
@@ -158,8 +186,17 @@ def format_volcano_status_markdown(filtered_data, intent: str | None = None) -> 
         volcanoes = sorted(grouped[status], key=lambda x: x.get("name") or "")
         lines.append(f"\n{emoji} Status {title} ({len(volcanoes)} Gunung)")
         for idx, v in enumerate(volcanoes, 1):
-            lines.append(f"{idx}. {v.get('name', 'Unknown')} - {v.get('province', '-')}, {v.get('regency', '-')}")
+            name = (v.get("name") or "Unknown").strip()
+            loc_parts = [
+                str(part).strip()
+                for part in (v.get("province"), v.get("regency"))
+                if part is not None and str(part).strip() and str(part).strip().lower() != "none"
+            ]
+            loc_suffix = f" - {', '.join(loc_parts)}" if loc_parts else ""
+            lines.append(f"{idx}. {name}{loc_suffix}")
 
+    lines.append("\nLevel aktivitas bukan izin pendakian. Periksa rekomendasi khusus PVMBG dan informasi pengelola jalur.")
+    lines.append("Sumber: MAGMA Indonesia, PVMBG — https://magma.esdm.go.id/")
     return "\n".join(lines).strip()
 
 
@@ -169,4 +206,4 @@ def return_status(user_input: str) -> str:
     filtered = filter_data_by_intent(api_data, intent)
     if not filtered:
         return "Tidak ditemukan gunung berapi dengan kriteria yang Anda cari."
-    return format_volcano_status_markdown(filtered, intent=intent)
+    return format_volcano_status_markdown(filtered, intent=intent, user_input=user_input)

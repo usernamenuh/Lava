@@ -1,12 +1,14 @@
 """Multi-provider LLM client (Groq, Google Gemini, OpenRouter) with automatic fallback.
 
-Switch providers purely through `.env` (`LLM_PROVIDER`, `LLM_FALLBACK_ORDER`)
-or pass an explicit `model` prefix like `groq:...`, `gemini:...`, or `openrouter:...`.
+Reads effective runtime configuration from `ai_config_service` (PostgreSQL encrypted overrides
+with `.env` fallback) and records every call's token usage, latency, and provider rate-limit
+headers for the Admin Dashboard.
 """
 
 from __future__ import annotations
 
 import logging
+import re
 import time
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -15,6 +17,12 @@ from typing import Optional, Sequence
 import requests
 
 from core.config import settings
+from services.ai_config_service import (
+    SUPPORTED_PROVIDERS,
+    get_effective_primary_and_order,
+    get_effective_provider_runtime,
+    record_ai_usage,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -44,47 +52,7 @@ def run_with_chat_model(model: Optional[str], function, *args, **kwargs):
 
 
 def _provider_config(provider: str, override_model: Optional[str] = None) -> Optional[dict]:
-    p = provider.strip().lower()
-    if p == "groq":
-        if not settings.GROQ_API_KEY:
-            return None
-        return {
-            "provider": "groq",
-            "url": "https://api.groq.com/openai/v1/chat/completions",
-            "api_key": settings.GROQ_API_KEY,
-            "model": override_model or settings.GROQ_MODEL,
-            "timeout": settings.GROQ_TIMEOUT_SECONDS,
-            "headers": {},
-            "extra_payload": {},
-        }
-    if p == "gemini":
-        if not settings.GEMINI_API_KEY:
-            return None
-        return {
-            "provider": "gemini",
-            "url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-            "api_key": settings.GEMINI_API_KEY,
-            "model": override_model or settings.GEMINI_MODEL,
-            "timeout": settings.GEMINI_TIMEOUT_SECONDS,
-            "headers": {},
-            "extra_payload": {},
-        }
-    if p == "openrouter":
-        if not settings.OPENROUTER_API_KEY:
-            return None
-        return {
-            "provider": "openrouter",
-            "url": "https://openrouter.ai/api/v1/chat/completions",
-            "api_key": settings.OPENROUTER_API_KEY,
-            "model": override_model or settings.OPENROUTER_MODEL,
-            "timeout": settings.OPENROUTER_TIMEOUT_SECONDS,
-            "headers": {
-                "HTTP-Referer": settings.OPENROUTER_SITE_URL,
-                "X-OpenRouter-Title": settings.OPENROUTER_APP_NAME,
-            },
-            "extra_payload": {"reasoning": {"exclude": True}},
-        }
-    return None
+    return get_effective_provider_runtime(provider, override_model=override_model)
 
 
 def _resolve_candidates(model: Optional[str] = None) -> list[dict]:
@@ -99,17 +67,22 @@ def _resolve_candidates(model: Optional[str] = None) -> list[dict]:
             candidates.append(cfg)
             seen_providers.add(cfg["provider"])
 
-    for prov in settings.llm_provider_order:
+    _, ordered = get_effective_primary_and_order()
+    for prov in ordered:
         if prov in seen_providers:
             continue
         cfg = _provider_config(prov)
         if cfg:
             candidates.append(cfg)
             seen_providers.add(prov)
-            if prov == "groq" and settings.GROQ_FALLBACK_MODEL and settings.GROQ_FALLBACK_MODEL != cfg["model"]:
-                fb_cfg = _provider_config("groq", override_model=settings.GROQ_FALLBACK_MODEL)
-                if fb_cfg:
-                    candidates.append(fb_cfg)
+            if prov == "groq":
+                seen_groq_models = {cfg["model"]}
+                for extra_model in ("openai/gpt-oss-20b", cfg.get("fallback_model")):
+                    if extra_model and extra_model not in seen_groq_models:
+                        fb_cfg = _provider_config("groq", override_model=extra_model)
+                        if fb_cfg:
+                            candidates.append(fb_cfg)
+                            seen_groq_models.add(extra_model)
 
     return candidates
 
@@ -130,8 +103,11 @@ def model_chat(
     temperature: float = 0.2,
     max_tokens: int = 1200,
     max_retries: int = 2,
+    timeout_seconds: Optional[float] = None,
 ) -> Optional[str]:
-    """Call configured LLM provider with seamless fallback across providers."""
+    """Try providers within one retry budget; return None for the caller's grounded fallback."""
+    budget = float(timeout_seconds if timeout_seconds is not None else getattr(settings, "LLM_TOTAL_TIMEOUT_SECONDS", 15.0))
+    deadline = time.monotonic() + max(0.0, budget)
     candidates = _resolve_candidates(model)
     if not candidates:
         logger.warning("[LLM] No LLM provider API key configured (checked GROQ/GEMINI/OPENROUTER).")
@@ -147,10 +123,16 @@ def model_chat(
 
     for cfg in candidates:
         provider = cfg["provider"]
-        for attempt in range(max_retries):
+        model_name = cfg["model"]
+        for attempt in range(max(1, max_retries)):
+            remaining = deadline - time.monotonic()
+            if remaining <= 0.05:
+                logger.warning("[LLM] Response budget exhausted; using caller fallback.")
+                return None
+            started = time.perf_counter()
             try:
                 payload = {
-                    "model": cfg["model"],
+                    "model": model_name,
                     "messages": normalized_msgs,
                     "temperature": temperature,
                     "max_tokens": max_tokens,
@@ -161,51 +143,126 @@ def model_chat(
                     "Content-Type": "application/json",
                     **cfg["headers"],
                 }
+                # Reserve time for another provider instead of spending minutes retrying.
+                attempt_budget = min(float(cfg["timeout"]), 8.0, remaining)
+                connect_timeout = min(2.0, attempt_budget / 3)
                 resp = requests.post(
                     cfg["url"],
                     headers=headers,
                     json=payload,
-                    timeout=cfg["timeout"],
+                    timeout=(connect_timeout, attempt_budget - connect_timeout),
                 )
+                latency_ms = int((time.perf_counter() - started) * 1000)
+
                 if resp.status_code == 429:
+                    record_ai_usage(
+                        provider=provider,
+                        model=model_name,
+                        operation="chat",
+                        status="rate_limited",
+                        http_status=429,
+                        latency_ms=latency_ms,
+                        error_message="Rate limit tercapai (HTTP 429)",
+                        response_headers=resp.headers,
+                    )
                     logger.warning("[LLM] %s rate-limited (429), switching to next provider.", provider)
                     break
+
+                if resp.status_code in (401, 403):
+                    record_ai_usage(
+                        provider=provider,
+                        model=model_name,
+                        operation="chat",
+                        status="auth_error",
+                        http_status=resp.status_code,
+                        latency_ms=latency_ms,
+                        error_message=f"Autentikasi ditolak (HTTP {resp.status_code})",
+                        response_headers=resp.headers,
+                    )
+                    logger.warning("[LLM] %s auth failed (%s), switching to next provider.", provider, resp.status_code)
+                    break
+
                 resp.raise_for_status()
                 data = resp.json()
+                usage = data.get("usage") if isinstance(data, dict) else {}
+                p_tok = int((usage or {}).get("prompt_tokens") or 0)
+                c_tok = int((usage or {}).get("completion_tokens") or 0)
+                t_tok = int((usage or {}).get("total_tokens") or (p_tok + c_tok))
+
                 content = (data.get("choices") or [{}])[0].get("message", {}).get("content")
                 if not isinstance(content, str) or not content.strip():
                     raise RuntimeError("Empty content from LLM")
-                content = content.strip()
+                content = content.strip().replace("\u202f", " ").replace("\u00a0", " ")
                 # Strip <think>...</think> blocks if reasoning model returns them
-                if "<think>" in content and "</think>" in content:
-                    content = content.split("</think>", 1)[1].strip()
+                content = re.sub(r"<think>.*?</think>", "", content, flags=re.DOTALL | re.IGNORECASE).strip()
+                if not content or re.search(r"</?think\b", content, flags=re.IGNORECASE):
+                    raise RuntimeError("Incomplete reasoning output from LLM")
                 lower = content.lower()
                 if lower.startswith(rejected_prefixes) or "safety categories:" in lower:
                     raise RuntimeError("Model returned classifier/reasoning trace")
+
+                record_ai_usage(
+                    provider=provider,
+                    model=model_name,
+                    operation="chat",
+                    status="success",
+                    http_status=resp.status_code,
+                    prompt_tokens=p_tok,
+                    completion_tokens=c_tok,
+                    total_tokens=t_tok,
+                    latency_ms=latency_ms,
+                    response_headers=resp.headers,
+                )
                 return content
             except Exception as exc:
+                latency_ms = int((time.perf_counter() - started) * 1000)
+                http_status = getattr(getattr(exc, "response", None), "status_code", None)
+                resp_headers = getattr(getattr(exc, "response", None), "headers", None)
+                record_ai_usage(
+                    provider=provider,
+                    model=model_name,
+                    operation="chat",
+                    status="error",
+                    http_status=http_status,
+                    latency_ms=latency_ms,
+                    error_message=type(exc).__name__,
+                    response_headers=resp_headers,
+                )
                 logger.warning(
                     "[LLM] %s (%s) attempt %s/%s failed: %s",
                     provider,
-                    cfg["model"],
+                    model_name,
                     attempt + 1,
                     max_retries,
-                    exc,
+                    type(exc).__name__,
                 )
+                # Invalid models/payloads, auth failures and unavailable hosts do not
+                # improve by immediately repeating the identical request.
+                if (http_status is not None and 400 <= http_status < 500) or isinstance(
+                    exc, (requests.Timeout, requests.ConnectionError, ValueError, RuntimeError)
+                ):
+                    break
                 if attempt < max_retries - 1:
-                    time.sleep(1.0 * (attempt + 1))
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0.25:
+                        return None
+                    time.sleep(min(0.25 * (attempt + 1), remaining))
 
     return None
 
 
 def get_llm_status() -> dict:
-    """Return non-secret overview of configured LLM providers for Admin Dashboard."""
+    """Return non-secret overview of configured LLM providers for Admin Dashboard & /health."""
+    primary, order = get_effective_primary_and_order()
+    providers = {}
+    for p in SUPPORTED_PROVIDERS:
+        cfg = get_effective_provider_runtime(p)
+        providers[p] = {
+            "configured": bool(cfg),
+            "model": cfg["model"] if cfg else None,
+        }
     return {
-        "primary_provider": settings.LLM_PROVIDER,
-        "fallback_order": settings.llm_provider_order,
-        "providers": {
-            "groq": {"configured": bool(settings.GROQ_API_KEY), "model": settings.GROQ_MODEL},
-            "gemini": {"configured": bool(settings.GEMINI_API_KEY), "model": settings.GEMINI_MODEL},
-            "openrouter": {"configured": bool(settings.OPENROUTER_API_KEY), "model": settings.OPENROUTER_MODEL},
-        },
+        "primary_provider": primary,
+        "fallback_order": order,
+        "providers": providers,
     }

@@ -182,19 +182,40 @@ def build_location_answer(
             for volcano, dist in nearest_volcanoes(lat, lon, volcano_list, k=10)
             if dist <= NEARBY_ALERT_RADIUS_KM and (_status(volcano) or 0) >= 2
         ]
-        if elevated:
+        if target_volcano_obj:
+            try:
+                t_dist = haversine_km(lat, lon, float(target_volcano_obj["ga_lat_gapi"]), float(target_volcano_obj["ga_lon_gapi"]))
+                t_name = target_volcano_obj.get("ga_nama_gapi")
+                t_lvl = _status(target_volcano_obj)
+                t_lvl_text = STATUS_ID.get(t_lvl, f"Level {t_lvl}")
+                if t_dist > NEARBY_ALERT_RADIUS_KM:
+                    verdict = (
+                        f"📌 Kesimpulan: Relatif aman dari bahaya langsung Gunung {t_name} "
+                        f"(berjarak sekitar {_fmt_km(t_dist)} km, status {t_lvl_text}), namun tetap pantau informasi resmi PVMBG dan BMKG.\n"
+                    )
+                else:
+                    verdict = (
+                        f"📌 Kesimpulan: Perlu waspada terkait Gunung {t_name} "
+                        f"(berjarak sekitar {_fmt_km(t_dist)} km, status {t_lvl_text}). Patuhi radius bahaya sesuai arahan resmi PVMBG dan BPBD setempat.\n"
+                    )
+                lines.insert(0, verdict)
+            except Exception:
+                pass
+        elif elevated:
             names = ", ".join(
                 f"{v.get('ga_nama_gapi')} ({STATUS_ID.get(_status(v), '')}, {_fmt_km(d)} km)"
                 for v, d in elevated
             )
-            lines.append(
-                f"Perhatian: dalam radius {int(NEARBY_ALERT_RADIUS_KM)} km terdapat gunung api berstatus di atas Normal: {names}. "
-                "Patuhi radius bahaya dalam rekomendasi resmi PVMBG dan arahan BPBD setempat."
+            lines.insert(
+                0,
+                f"📌 Kesimpulan: Perlu waspada — dalam radius {int(NEARBY_ALERT_RADIUS_KM)} km terdapat gunung api berstatus di atas Normal: {names}. "
+                "Patuhi radius bahaya sesuai arahan resmi PVMBG dan BPBD setempat.\n",
             )
         else:
-            lines.append(
-                f"Tidak ada gunung api berstatus di atas Normal dalam radius {int(NEARBY_ALERT_RADIUS_KM)} km dari posisi Anda. "
-                "Tetap pantau informasi resmi PVMBG dan BMKG."
+            lines.insert(
+                0,
+                f"📌 Kesimpulan: Relatif aman dari aktivitas gunung api di atas Normal — tidak ada gunung api berstatus di atas Normal "
+                f"dalam radius {int(NEARBY_ALERT_RADIUS_KM)} km dari lokasi ini. Tetap pantau informasi resmi PVMBG dan BMKG.\n",
             )
 
     nearest_payload = [

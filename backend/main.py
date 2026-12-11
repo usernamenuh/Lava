@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
+from starlette.middleware.base import BaseHTTPMiddleware
 
 from core.config import settings
 from core.security import hash_password
@@ -18,7 +20,7 @@ from models.admin_user import AdminUser
 from routes.routes import api_router
 from services.alert_monitor import alert_monitor_runner
 from services.llm_client import get_llm_status
-from services.magma_auth import auto_login
+from services.magma_auth import bootstrap_token, get_token_status
 
 logging.basicConfig(
     level=logging.INFO,
@@ -54,7 +56,7 @@ async def _seed_default_admin() -> None:
 async def lifespan(app: FastAPI):
     await init_db()
     await _seed_default_admin()
-    auto_login()
+    await asyncio.to_thread(bootstrap_token)
     alert_monitor_runner.start()
     yield
     await alert_monitor_runner.stop()
@@ -71,12 +73,33 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    """Attach standard HTTP security headers and HSTS for HTTPS deployments."""
+
+    async def dispatch(self, request: Request, call_next):
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        if request.url.path.startswith(("/api/v1/auth/", "/api/v1/admin/")):
+            response.headers.setdefault("Cache-Control", "no-store")
+        forwarded_proto = (request.headers.get("x-forwarded-proto") or "").split(",")[0].strip().lower()
+        if forwarded_proto == "https" or request.url.scheme == "https" or settings.APP_ENV.lower() == "production":
+            response.headers.setdefault(
+                "Strict-Transport-Security",
+                "max-age=31536000; includeSubDomains",
+            )
+        return response
+
+
+app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.cors_origins,
     allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 
@@ -86,6 +109,7 @@ async def health():
         "status": "ok",
         "service": "lava-backend",
         "alert_monitor_enabled": settings.ALERT_MONITOR_ENABLED,
+        "magma_auth": get_token_status(),
         "llm": get_llm_status(),
     }
 

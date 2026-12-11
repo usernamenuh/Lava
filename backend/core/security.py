@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+import hmac
 from typing import Optional
 
 import bcrypt
@@ -46,7 +47,7 @@ def decode_access_token(token: str) -> Optional[dict]:
 
 
 def validate_ms_key(token: str) -> bool:
-    return bool(settings.MS_KEY and token == settings.MS_KEY)
+    return bool(settings.MS_KEY and token and hmac.compare_digest(token, settings.MS_KEY))
 
 
 async def require_admin_or_api_key(

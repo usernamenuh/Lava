@@ -25,7 +25,7 @@ from db.session import async_session
 from models.disaster_alert import AlertDelivery, DisasterAlert, VolcanoStatusSnapshot
 from services.chat_history_service import ChatHistoryService
 from services.evolution_client import evolution_client
-from services.location_subscription_service import LocationSubscriptionService
+from services.location_subscription_service import LocationSubscriptionService, mask_phone_number
 from services.magma_client import (
     get_latest_earthquake_data,
     get_latest_eruptions,
@@ -72,7 +72,7 @@ def format_alert_message(
     header = SEVERITY_BADGE.get(alert.severity, "⚠️ PERINGATAN DINI BENCANA")
     sim_tag = " [SIMULASI DEMO]" if alert.is_simulation else ""
     lines = [
-        f"{header}{sim_tag} - LAVA PVMBG",
+        f"{header}{sim_tag} - LAVA",
         f"Kejadian: {alert.title}",
     ]
     if locality_name:
@@ -90,6 +90,15 @@ def format_alert_message(
     if alert.recommendation:
         lines.append(f"\nRekomendasi Keselamatan:\n{alert.recommendation}")
 
+    ts_label = (
+        alert.created_at.strftime("%Y-%m-%d %H:%M UTC")
+        if getattr(alert, "created_at", None)
+        else datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
+    )
+    lines.append(
+        f"\nSumber: MAGMA Indonesia, PVMBG ({alert.source}) | Waktu pembaruan: {ts_label}\n"
+        "Catatan: LAVA adalah asisten informasi pendukung, bukan kanal peringatan resmi PVMBG."
+    )
     lines.append(
         "\nPesan ini dikirim otomatis karena lokasi Anda terdaftar di LAVA. "
         "Balas pesan ini jika ingin menanyakan panduan keselamatan lebih lanjut, "
@@ -244,7 +253,7 @@ class AlertService:
             )
 
             delivery_summaries.append({
-                "phone_number": sub.phone_number,
+                "phone_masked": mask_phone_number(sub.phone_number),
                 "locality": sub.locality_name,
                 "distance_km": dist_km,
                 "match_reason": reason,

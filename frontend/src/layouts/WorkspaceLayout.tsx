@@ -192,7 +192,10 @@ export default function WorkspaceLayout() {
             {outlet}
           </motion.div>
           <footer className="workspace-footer">
-            <span>LAVA · Volcanic Intelligence Workspace</span>
+            <span>
+              LAVA · Data kebencanaan dari MAGMA Indonesia, PVMBG (bukan kanal
+              peringatan resmi PVMBG)
+            </span>
             <a
               href="https://www.usgs.gov/media/images/pre-dawn-lava-fountains-and-flows-halemaumau-crater"
               target="_blank"

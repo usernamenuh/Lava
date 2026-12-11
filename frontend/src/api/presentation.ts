@@ -56,6 +56,21 @@ export function gatewayState(data?: Gateway) {
   return { tone: "muted" as const, label: unavailable };
 }
 
+export function magmaState(
+  auth?: { configured?: boolean; has_token?: boolean; last_login_status?: string | null },
+  isError?: boolean,
+) {
+  if (isError) return { tone: "bad" as const, label: "Tidak terjangkau" };
+  if (!auth) return { tone: "muted" as const, label: unavailable };
+  if (auth.has_token) return { tone: "good" as const, label: "Terhubung" };
+  if (auth.configured) {
+    if (auth.last_login_status?.startsWith("failed"))
+      return { tone: "bad" as const, label: "Gagal autentikasi" };
+    return { tone: "warn" as const, label: "Menunggu token" };
+  }
+  return { tone: "muted" as const, label: "Belum dikonfigurasi" };
+}
+
 export const levels = [
   { id: 1, roman: "I", label: "Normal", key: "normal" },
   { id: 2, roman: "II", label: "Waspada", key: "waspada" },

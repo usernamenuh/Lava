@@ -10,28 +10,37 @@ from __future__ import annotations
 import asyncio
 import uuid
 from datetime import datetime
-from typing import Optional
+from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.security import require_admin_or_api_key
 from db.session import get_db
+from models.citizen_report import CitizenReport
 from models.disaster_alert import AlertDelivery, DisasterAlert
 from models.user_location import UserLocation
 from models.whatsapp_session import WhatsAppSession
+from services.ai_config_service import (
+    SUPPORTED_PROVIDERS,
+    get_ai_providers_dashboard,
+    save_provider_config,
+    test_provider_connection,
+)
 from services.alert_monitor import AlertService
 from services.chat_history_service import ChatHistoryService
+from services.citizen_report_service import (
+    CitizenReportService,
+    VALID_PRIORITIES,
+    VALID_STATUSES,
+    serialize_report,
+)
 from services.evolution_client import evolution_client
 from services.llm_client import get_llm_status
-from services.local_dataset_loader import (
-    get_local_eruption_statistics,
-    get_local_eruptions_by_volcano,
-    get_local_ven_records,
-)
 from services.location_subscription_service import LocationSubscriptionService, mask_phone_number
+from services.magma_auth import auto_login, get_token_status
 from services.magma_client import (
     get_earthquake_list,
     get_ground_movement_list,
@@ -45,39 +54,77 @@ router = APIRouter(dependencies=[Depends(require_admin_or_api_key)])
 
 
 class TriggerAlertRequest(BaseModel):
-    disaster_type: str = Field(
+    disaster_type: Literal["volcano_eruption", "volcano_status", "earthquake", "ground_movement", "manual"] = Field(
         default="volcano_eruption",
         description="volcano_eruption | volcano_status | earthquake | ground_movement | manual",
     )
-    title: str
-    severity: str = Field(default="warning", description="info | advisory | warning | critical")
-    summary: str
-    recommendation: Optional[str] = None
-    latitude: Optional[float] = None
-    longitude: Optional[float] = None
-    radius_km: float = 50.0
-    affected_regency: Optional[str] = None
-    affected_province: Optional[str] = None
-    volcano_code: Optional[str] = None
-    volcano_name: Optional[str] = None
-    source: str = "PVMBG - LAVA Admin"
+    title: str = Field(..., min_length=3, max_length=200)
+    severity: Literal["info", "advisory", "warning", "critical"] = Field(
+        default="warning",
+        description="info | advisory | warning | critical",
+    )
+    summary: str = Field(..., min_length=3, max_length=2000)
+    recommendation: Optional[str] = Field(default=None, max_length=2000)
+    latitude: Optional[float] = Field(default=None, ge=-90.0, le=90.0)
+    longitude: Optional[float] = Field(default=None, ge=-180.0, le=180.0)
+    radius_km: float = Field(default=50.0, gt=0.0, le=500.0)
+    affected_regency: Optional[str] = Field(default=None, max_length=120)
+    affected_province: Optional[str] = Field(default=None, max_length=120)
+    volcano_code: Optional[str] = Field(default=None, max_length=16)
+    volcano_name: Optional[str] = Field(default=None, max_length=120)
+    source: str = Field(default="PVMBG - LAVA Admin", max_length=120)
     is_simulation: bool = True
     broadcast_all: bool = False
     dry_run: bool = False
 
 
 class ConfigureWebhookRequest(BaseModel):
-    callback_url: Optional[str] = None
+    callback_url: Optional[str] = Field(default=None, max_length=500)
+
+    @field_validator("callback_url")
+    @classmethod
+    def _validate_callback_url(cls, value: Optional[str]) -> Optional[str]:
+        if value is None or not value.strip():
+            return None
+        cleaned = value.strip()
+        if not cleaned.startswith(("http://", "https://")):
+            raise ValueError("callback_url harus menggunakan skema http:// atau https://.")
+        return cleaned
 
 
-class ReplayDatasetAlertRequest(BaseModel):
-    volcano_code: Optional[str] = Field(
+class UpdateAiProviderRequest(BaseModel):
+    api_key: Optional[str] = Field(default=None, max_length=512, description="Write-only API key baru (dienkripsi di DB).")
+    clear_saved_key: bool = Field(default=False, description="Hapus override API key di DB dan kembali ke .env.")
+    model: Optional[str] = Field(default=None, max_length=120)
+    fallback_model: Optional[str] = Field(default=None, max_length=120)
+    is_primary: Optional[bool] = None
+    is_enabled: Optional[bool] = None
+    validate_before_save: bool = Field(default=True, description="Validasi API key ke provider sebelum disimpan.")
+
+
+class TestAiProviderRequest(BaseModel):
+    api_key: Optional[str] = Field(default=None, max_length=512)
+    model: Optional[str] = Field(default=None, max_length=120)
+
+
+class UpdateReportRequest(BaseModel):
+    status: Optional[Literal["new", "in_progress", "resolved", "rejected"]] = Field(
         default=None,
-        description="Filter by volcano code from data/: IBU, SMR, KAR, MAR (empty = latest record)",
+        description="new | in_progress | resolved | rejected",
     )
-    radius_km: float = 50.0
-    broadcast_all: bool = False
-    dry_run: bool = False
+    priority: Optional[Literal["low", "normal", "high", "critical"]] = Field(
+        default=None,
+        description="low | normal | high | critical",
+    )
+    admin_notes: Optional[str] = Field(
+        default=None,
+        max_length=2000,
+        description="Catatan tindak lanjut dari administrator.",
+    )
+    notify_reporter: bool = Field(
+        default=False,
+        description="Kirim pembaruan tindak lanjut ke WhatsApp pelapor.",
+    )
 
 
 @router.get("/overview")
@@ -100,8 +147,21 @@ async def admin_overview(db: AsyncSession = Depends(get_db)):
             )
         )
     ).scalar() or 0
+    pending_consents = (
+        await db.execute(
+            select(func.count(WhatsAppSession.session_id)).where(
+                WhatsAppSession.awaiting_location_consent.is_(True),
+            )
+        )
+    ).scalar() or 0
     total_alerts = (await db.execute(select(func.count(DisasterAlert.id)))).scalar() or 0
     total_deliveries = (await db.execute(select(func.count(AlertDelivery.id)))).scalar() or 0
+    total_citizen_reports = (await db.execute(select(func.count(CitizenReport.id)))).scalar() or 0
+    pending_citizen_reports = (
+        await db.execute(
+            select(func.count(CitizenReport.id)).where(CitizenReport.status == "new")
+        )
+    ).scalar() or 0
 
     usage = await ChatHistoryService(db).get_usage_breakdown()
     return {
@@ -110,9 +170,12 @@ async def admin_overview(db: AsyncSession = Depends(get_db)):
         "kpi": {
             "total_whatsapp_users": total_sessions,
             "active_location_subscribers": total_subscribers,
+            "pending_location_consents": pending_consents,
             "voice_alert_subscribers": voice_enabled_subscribers,
             "total_disaster_alerts": total_alerts,
             "total_alert_deliveries": total_deliveries,
+            "total_citizen_reports": total_citizen_reports,
+            "pending_citizen_reports": pending_citizen_reports,
             **usage,
         },
         "llm": get_llm_status(),
@@ -134,9 +197,13 @@ async def disasters_summary():
     counts = {1: 0, 2: 0, 3: 0, 4: 0}
     elevated_volcanoes = []
     for v in volcanoes or []:
-        lvl = int(v.get("ga_status") or 1)
-        if lvl in counts:
-            counts[lvl] += 1
+        try:
+            lvl = int(v.get("ga_status") or 1)
+        except (TypeError, ValueError):
+            lvl = 1
+        if lvl not in counts:
+            lvl = 1
+        counts[lvl] += 1
         if lvl >= 2:
             elevated_volcanoes.append({
                 "code": v.get("ga_code"),
@@ -151,6 +218,8 @@ async def disasters_summary():
 
     return {
         "status": "success",
+        "source": "MAGMA Indonesia, PVMBG",
+        "disclaimer": "LAVA menggunakan data resmi MAGMA Indonesia (PVMBG) dan bukan merupakan kanal peringatan resmi PVMBG.",
         "fetched_at": datetime.utcnow().isoformat(),
         "volcanoes": {
             "total_monitored": len(volcanoes or []),
@@ -167,7 +236,6 @@ async def disasters_summary():
         "recent_earthquakes": (eq_list or [])[:10],
         "latest_ground_movement": latest_gm,
         "recent_ground_movements": (gm_list or [])[:10],
-        "local_eruption_dataset": get_local_eruption_statistics(),
     }
 
 
@@ -176,9 +244,17 @@ async def list_subscribers(db: AsyncSession = Depends(get_db)):
     subs = (
         await db.execute(select(UserLocation).order_by(desc(UserLocation.updated_at)))
     ).scalars().all()
+    pending_sessions = (
+        await db.execute(
+            select(WhatsAppSession)
+            .where(WhatsAppSession.awaiting_location_consent.is_(True))
+            .order_by(desc(WhatsAppSession.updated_at))
+        )
+    ).scalars().all()
     return {
         "status": "success",
         "total": len(subs),
+        "pending_consent_count": len(pending_sessions),
         "items": [
             {
                 "id": s.id,
@@ -199,6 +275,19 @@ async def list_subscribers(db: AsyncSession = Depends(get_db)):
             }
             for s in subs
         ],
+        "pending_consent": [
+            {
+                "session_id": p.session_id,
+                "phone_masked": mask_phone_number(p.phone_number),
+                "display_name": p.display_name,
+                "locality_name": p.pending_locality,
+                "regency": p.pending_regency,
+                "province": p.pending_province,
+                "preferred_language": p.preferred_language,
+                "updated_at": p.updated_at.isoformat() if p.updated_at else None,
+            }
+            for p in pending_sessions
+        ],
     }
 
 
@@ -213,7 +302,7 @@ async def delete_subscriber(subscriber_id: str, db: AsyncSession = Depends(get_d
 
 
 @router.get("/alerts")
-async def list_alerts(limit: int = 30, db: AsyncSession = Depends(get_db)):
+async def list_alerts(limit: int = Query(default=30, ge=1, le=200), db: AsyncSession = Depends(get_db)):
     alerts = (
         await db.execute(select(DisasterAlert).order_by(desc(DisasterAlert.created_at)).limit(limit))
     ).scalars().all()
@@ -302,47 +391,8 @@ async def check_magma_alerts_now(dry_run: bool = False, db: AsyncSession = Depen
     return {"status": "success", **result}
 
 
-@router.post("/alerts/replay-dataset")
-async def replay_local_dataset_alert(req: ReplayDatasetAlertRequest, db: AsyncSession = Depends(get_db)):
-    """Replay a real PVMBG eruption observation from `/data` to trigger proactive WhatsApp alerts."""
-    records = (
-        get_local_eruptions_by_volcano(volcano_code=req.volcano_code, limit=5)
-        if req.volcano_code
-        else get_local_ven_records(limit=5)
-    )
-    if not records:
-        raise HTTPException(status_code=404, detail="Dataset erupsi lokal untuk gunung tersebut tidak ditemukan.")
-
-    ev = records[0]
-    v_name = ev.get("nama_gunung_api") or ev.get("code_ga") or "Gunung Api"
-    visual = (ev.get("deskripsi") or {}).get("visual") if isinstance(ev.get("deskripsi"), dict) else None
-    external_id = f"replay-{ev.get('code_ga')}-{uuid.uuid4().hex[:8]}"
-
-    service = AlertService(db)
-    result = await service.create_and_dispatch_alert(
-        external_event_id=external_id,
-        disaster_type="volcano_eruption",
-        title=f"Erupsi Gunung {v_name} ({ev.get('local_datetime')} {ev.get('time_zone') or ''})".strip(),
-        severity="warning",
-        summary=visual or f"Terjadi erupsi Gunung {v_name}.",
-        recommendation=ev.get("rekomendasi"),
-        latitude=ev.get("latitude"),
-        longitude=ev.get("longitude"),
-        radius_km=req.radius_km,
-        affected_regency=ev.get("lokasi"),
-        volcano_code=ev.get("code_ga"),
-        volcano_name=v_name,
-        source=ev.get("source") or "MAGMA Indonesia (Dataset VEN)",
-        is_simulation=True,
-        broadcast_all=req.broadcast_all,
-        dry_run=req.dry_run,
-        raw_payload=ev,
-    )
-    return {"status": "success", "replayed_event": ev, **result}
-
-
 @router.get("/conversations")
-async def recent_conversations(limit: int = 50, db: AsyncSession = Depends(get_db)):
+async def recent_conversations(limit: int = Query(default=50, ge=1, le=200), db: AsyncSession = Depends(get_db)):
     rows = await ChatHistoryService(db).get_recent_conversations_for_admin(limit=limit)
     return {
         "status": "success",
@@ -371,3 +421,142 @@ async def whatsapp_gateway_status():
 @router.post("/whatsapp/configure-webhook")
 async def configure_evolution_webhook(req: ConfigureWebhookRequest):
     return await evolution_client.configure_webhook(callback_url=req.callback_url)
+
+
+@router.get("/magma/status")
+async def magma_auth_status():
+    """Return non-secret MAGMA API token status and cooldown window."""
+    return {"status": "success", "magma_auth": get_token_status()}
+
+
+@router.post("/magma/retry-login")
+async def magma_retry_login():
+    """Retry MAGMA login if the 1x/hour cooldown has elapsed (never bypasses rate limit)."""
+    ok = await asyncio.to_thread(auto_login)
+    return {"status": "success" if ok else "deferred", "logged_in": ok, "magma_auth": get_token_status()}
+
+
+@router.get("/ai/providers")
+async def get_ai_providers():
+    """Return AI provider status, masked keys, usage totals, live rate-limit quotas, and recent call logs."""
+    return await asyncio.to_thread(get_ai_providers_dashboard)
+
+
+@router.put("/ai/providers/{provider}")
+async def update_ai_provider(
+    provider: str,
+    req: UpdateAiProviderRequest,
+    actor: dict = Depends(require_admin_or_api_key),
+):
+    """Securely update AI provider model, primary selection, or write-only encrypted API key."""
+    clean_provider = provider.strip().lower()
+    if clean_provider not in SUPPORTED_PROVIDERS:
+        raise HTTPException(status_code=400, detail=f"Provider AI tidak didukung: {provider}")
+
+    validation_result = None
+    has_new_key = bool(req.api_key and req.api_key.strip())
+    if req.validate_before_save and has_new_key and not req.clear_saved_key:
+        validation_result = await asyncio.to_thread(
+            test_provider_connection,
+            clean_provider,
+            api_key=req.api_key,
+            model=req.model,
+            record=True,
+        )
+        if not validation_result.get("ok"):
+            raise HTTPException(
+                status_code=400,
+                detail=validation_result.get("message") or "Validasi API key gagal. Konfigurasi tidak disimpan.",
+            )
+
+    dashboard = await asyncio.to_thread(
+        save_provider_config,
+        clean_provider,
+        api_key=req.api_key,
+        clear_saved_key=req.clear_saved_key,
+        model=req.model,
+        fallback_model=req.fallback_model,
+        is_primary=req.is_primary,
+        is_enabled=req.is_enabled,
+        updated_by=actor.get("email") or actor.get("type") or "admin",
+    )
+    return {
+        "status": "success",
+        "validation": validation_result,
+        "dashboard": dashboard,
+    }
+
+
+@router.post("/ai/providers/{provider}/test")
+async def test_ai_provider(provider: str, req: Optional[TestAiProviderRequest] = None):
+    """Run a lightweight live ping test to inspect latency and fresh rate-limit quota headers."""
+    clean_provider = provider.strip().lower()
+    if clean_provider not in SUPPORTED_PROVIDERS:
+        raise HTTPException(status_code=400, detail=f"Provider AI tidak didukung: {provider}")
+    result = await asyncio.to_thread(
+        test_provider_connection,
+        clean_provider,
+        api_key=req.api_key if req else None,
+        model=req.model if req else None,
+        record=True,
+    )
+    dashboard = await asyncio.to_thread(get_ai_providers_dashboard)
+    return {
+        "status": "success" if result.get("ok") else "failed",
+        "result": result,
+        "dashboard": dashboard,
+    }
+
+
+@router.get("/reports")
+async def list_citizen_reports(
+    status: Optional[str] = None,
+    category: Optional[str] = None,
+    limit: int = Query(default=100, ge=1, le=200),
+    db: AsyncSession = Depends(get_db),
+):
+    """List citizen disaster reports submitted via WhatsApp `/laporan` for admin triage & follow-up."""
+    service = CitizenReportService(db)
+    return await service.list_reports(status=status, category=category, limit=limit)
+
+
+@router.put("/reports/{report_id}")
+async def update_citizen_report(
+    report_id: str,
+    req: UpdateReportRequest,
+    actor: dict = Depends(require_admin_or_api_key),
+    db: AsyncSession = Depends(get_db),
+):
+    """Update status/priority/notes of a citizen report and optionally notify the reporter on WhatsApp."""
+    if req.status is not None and req.status not in VALID_STATUSES:
+        raise HTTPException(status_code=400, detail=f"Status pengaduan tidak valid: {req.status}")
+    if req.priority is not None and req.priority not in VALID_PRIORITIES:
+        raise HTTPException(status_code=400, detail=f"Prioritas pengaduan tidak valid: {req.priority}")
+
+    service = CitizenReportService(db)
+    report, whatsapp_notified, whatsapp_error = await service.update_report(
+        report_id=report_id,
+        status=req.status,
+        priority=req.priority,
+        admin_notes=req.admin_notes,
+        handled_by=actor.get("email") or actor.get("type") or "admin",
+        notify_reporter=req.notify_reporter,
+    )
+    if not report:
+        raise HTTPException(status_code=404, detail="Pengaduan masyarakat tidak ditemukan.")
+    return {
+        "status": "success",
+        "whatsapp_notified": whatsapp_notified,
+        "whatsapp_error": whatsapp_error,
+        "item": serialize_report(report),
+    }
+
+
+@router.delete("/reports/{report_id}")
+async def delete_citizen_report(report_id: str, db: AsyncSession = Depends(get_db)):
+    """Remove a citizen report entry from the admin inbox."""
+    service = CitizenReportService(db)
+    deleted = await service.delete_report(report_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Pengaduan masyarakat tidak ditemukan.")
+    return {"status": "success", "deleted_id": report_id}

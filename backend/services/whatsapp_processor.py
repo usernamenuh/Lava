@@ -23,6 +23,7 @@ from core.config import settings
 from models.whatsapp_session import WhatsAppSession
 from services.agent_router import AgentRouter
 from services.chat_history_service import ChatHistoryService
+from services.citizen_report_service import CitizenReportService
 from services.evolution_client import clean_phone_number, evolution_client
 from services.llm_client import run_with_chat_model
 from services.location_subscription_service import LocationSubscriptionService
@@ -34,10 +35,16 @@ from services.regional_language import (
     parse_language_code,
 )
 from services.tts_service import send_whatsapp_voice_note
-from services.whatsapp_follow_ups import DynamicFollowUpGenerator, format_lava_follow_up
+from services.whatsapp_follow_ups import (
+    DynamicFollowUpGenerator,
+    format_lava_follow_up,
+    format_lava_follow_up_menu,
+    match_follow_up_selection,
+    parse_pending_follow_ups,
+    serialize_pending_follow_ups,
+)
 from services.whatsapp_location import handle_whatsapp_location_query, parse_whatsapp_coordinates
 from services.whatsapp_volcano_region import (
-    answer_named_volcano_query,
     answer_ranked_volcano_query,
     answer_regional_volcano_query,
 )
@@ -55,6 +62,25 @@ def strip_whatsapp_asterisks(text: str) -> str:
     text = re.sub(r"(?m)^\s*\*\s+", "- ", text)
     text = re.sub(r"\*{1,3}(.*?)\*{1,3}", r"\1", text)
     return text.replace("*", "")
+
+
+_NON_OFFICIAL_DISCLAIMER = "Catatan: LAVA adalah asisten informasi pendukung, bukan kanal peringatan resmi PVMBG."
+_MAGMA_SOURCE_LINE_RE = re.compile(r"(?m)^([^\n]*MAGMA Indonesia,\s*PVMBG[^\n]*)$")
+
+
+def ensure_non_official_disclaimer(text: str) -> str:
+    """Ensure every MAGMA disaster response includes the mandatory non-official channel notice."""
+    if not text or "MAGMA Indonesia, PVMBG" not in text:
+        return text
+    if "bukan kanal peringatan resmi" in text.lower() or "bukan kanal pengumuman resmi" in text.lower():
+        return text
+    if _MAGMA_SOURCE_LINE_RE.search(text):
+        return _MAGMA_SOURCE_LINE_RE.sub(
+            lambda m: f"{m.group(1)}\n{_NON_OFFICIAL_DISCLAIMER}",
+            text,
+            count=1,
+        )
+    return f"{text.rstrip()}\n{_NON_OFFICIAL_DISCLAIMER}"
 
 
 def _greeting_match(clean_msg: str) -> bool:
@@ -76,12 +102,13 @@ def _greeting_match(clean_msg: str) -> bool:
 
 def _build_help_text() -> str:
     return (
-        "🌋 Panduan LAVA - Asisten AI Kebencanaan Geologi PVMBG (MAGMA Indonesia):\n\n"
+        "🌋 Panduan LAVA - Asisten AI Informasi Kebencanaan Geologi (sumber: MAGMA Indonesia, PVMBG):\n\n"
         "Anda dapat bertanya lewat teks, Voice Note (pesan suara), atau Bahasa Daerah Indonesia "
         "(Jawa, Sunda, Bali, Minang, Madura, Bugis, Batak, dll).\n\n"
         "Perintah WhatsApp LAVA:\n"
         "- Share Location (Lampiran > Lokasi) : Cek potensi bahaya terdekat & daftar Peringatan Otomatis berbasis lokasi\n"
         "- /lokasi : Cek lokasi terdaftar & status peringatan otomatis Anda\n"
+        "- /laporan : Kirim laporan/pengaduan kejadian bencana ke Admin LAVA (/laporan status untuk cek progres)\n"
         "- /ubah-lokasi : Panduan memperbarui lokasi terdaftar Anda\n"
         "- /henti-peringatan : Nonaktifkan peringatan bencana otomatis\n"
         "- /hapus-lokasi : Cabut persetujuan & hapus data lokasi dari database\n"
@@ -94,21 +121,29 @@ def _build_help_text() -> str:
         "- Gunung api apa saja yang berstatus Siaga?\n"
         "- Piye kabare Gunung Semeru saiki?\n"
         "- Kumaha status Gunung Tangkuban Parahu ayeuna?\n"
-        "- Apa info gempa bumi atau longsor terbaru?"
+        "- Apa info gempa bumi atau longsor terbaru?\n\n"
+        f"{_NON_OFFICIAL_DISCLAIMER}"
     )
 
 
 def _build_intro_text() -> str:
     return (
         "Halo! Saya LAVA, asisten AI informasi kebencanaan geologi melalui WhatsApp "
-        "yang terintegrasi dengan MAGMA Indonesia (PVMBG - Badan Geologi, Kementerian ESDM).\n\n"
+        "yang bersumber dari MAGMA Indonesia, PVMBG (Badan Geologi, Kementerian ESDM).\n\n"
         "Layanan utama LAVA:\n"
         "1. Info Real-Time MAGMA: Status gunung api Indonesia, erupsi terbaru, gempa bumi/tsunami, dan gerakan tanah (longsor).\n"
         "2. Peringatan Dini Otomatis Berbasis Lokasi: Kirim Share Location Anda dan berikan persetujuan agar LAVA otomatis mengirim peringatan jika ada bencana resmi di sekitar wilayah Anda.\n"
         "3. Inklusif & Ramah Tunanetra: Kirim Voice Note kapan saja dan LAVA akan menjawab dengan teks sekaligus Voice Note.\n"
         "4. Bahasa Daerah Indonesia: Anda bisa bertanya dalam Bahasa Jawa, Sunda, Bali, Minang, Madura, Bugis, Batak, dan lainnya.\n\n"
-        "Ketik /help untuk melihat semua perintah, atau langsung tanyakan kondisi gunung api, gempa, maupun kirim lokasi Anda!"
+        "Ketik /help untuk melihat semua perintah, atau langsung tanyakan kondisi gunung api, gempa, maupun kirim lokasi Anda!\n\n"
+        f"{_NON_OFFICIAL_DISCLAIMER}"
     )
+
+
+def _session_language(state: WhatsAppSession) -> str:
+    if state.preferred_language in SUPPORTED_LANGUAGES:
+        return state.preferred_language
+    return state.last_detected_language or "id"
 
 
 class WhatsAppProcessor:
@@ -116,6 +151,7 @@ class WhatsAppProcessor:
         self.db = db
         self.history_service = ChatHistoryService(db)
         self.sub_service = LocationSubscriptionService(db)
+        self.report_service = CitizenReportService(db)
 
     async def _get_or_create_session(
         self,
@@ -177,12 +213,12 @@ class WhatsAppProcessor:
                 else:
                     return await self._finalize(
                         state=state,
-                        output=(
+                        output=await asyncio.to_thread(localize_response, (
                             "LAVA belum dapat menangkap suara dari pesan suara ini dengan jelas. "
                             "Silakan rekam ulang lebih dekat atau ketik pertanyaan Anda."
-                        ),
+                        ), _session_language(state), "reply", model),
                         intent="VOICE_UNREADABLE",
-                        detected_lang=state.last_detected_language or "id",
+                        detected_lang=_session_language(state),
                         is_voice_note=True,
                         transcribed_text=None,
                         deliver_via_whatsapp=deliver_via_whatsapp,
@@ -191,9 +227,9 @@ class WhatsAppProcessor:
                 logger.error("[WA] Voice transcription error: %s", exc)
                 return await self._finalize(
                     state=state,
-                    output="Maaf, terjadi kendala saat memproses pesan suara. Silakan coba kembali atau kirim pesan teks.",
+                    output=await asyncio.to_thread(localize_response, "Maaf, terjadi kendala saat memproses pesan suara. Silakan coba kembali atau kirim pesan teks.", _session_language(state), "reply", model),
                     intent="VOICE_ERROR",
-                    detected_lang=state.last_detected_language or "id",
+                    detected_lang=_session_language(state),
                     is_voice_note=True,
                     transcribed_text=None,
                     deliver_via_whatsapp=deliver_via_whatsapp,
@@ -207,9 +243,9 @@ class WhatsAppProcessor:
         if not message and not has_coords:
             return await self._finalize(
                 state=state,
-                output="Silakan tulis pertanyaan kebencanaan, kirim Voice Note, Share Location, atau ketik /help.",
+                output=await asyncio.to_thread(localize_response, "Silakan tulis pertanyaan kebencanaan, kirim Voice Note, Share Location, atau ketik /help.", _session_language(state), "reply", model),
                 intent="EMPTY",
-                detected_lang=state.last_detected_language or "id",
+                detected_lang=_session_language(state),
                 is_voice_note=False,
                 transcribed_text=None,
                 deliver_via_whatsapp=deliver_via_whatsapp,
@@ -226,6 +262,67 @@ class WhatsAppProcessor:
             return cmd_result
         if inline_msg is not None:
             message = inline_msg
+
+        # 2.5. Active Citizen Report Wizard (`/laporan` multi-step flow)
+        active_report_draft = await self.report_service.get_draft(session_id)
+        if active_report_draft is not None:
+            target_lang = _session_language(state)
+            saved_loc = await self.sub_service.get_by_phone(clean_phone)
+            report_reply, report_intent, created_report = await self.report_service.handle_draft_reply(
+                draft=active_report_draft,
+                message=message,
+                display_name=state.display_name or display_name,
+                language=target_lang,
+                input_type=input_type,
+                latitude=latitude,
+                longitude=longitude,
+                location_name=location_name,
+                saved_location=saved_loc,
+            )
+            final_report_reply = (
+                await asyncio.to_thread(localize_response, report_reply, target_lang, "reply", model)
+                if target_lang not in ("id", "auto")
+                else report_reply
+            )
+            report_coords = (
+                [created_report.latitude, created_report.longitude]
+                if (created_report and created_report.latitude is not None and created_report.longitude is not None)
+                else ([latitude, longitude] if has_coords else None)
+            )
+            await self.history_service.create_message(
+                session_id=session_id,
+                phone_number=clean_phone,
+                role="user",
+                message=message,
+                input_type=input_type,
+                detected_language=target_lang,
+                geo_location=report_coords,
+            )
+            await self.history_service.create_message(
+                session_id=session_id,
+                phone_number=clean_phone,
+                role="assistant",
+                message=final_report_reply,
+                input_type=input_type,
+                detected_language=target_lang,
+                intent=report_intent,
+                geo_location=report_coords,
+            )
+            report_extra: dict[str, Any] = {}
+            if created_report is not None:
+                report_extra["report_id"] = created_report.id
+                report_extra["reference_code"] = created_report.reference_code
+                report_extra["report_status"] = created_report.status
+            return await self._finalize(
+                state=state,
+                output=final_report_reply,
+                intent=report_intent,
+                detected_lang=target_lang,
+                is_voice_note=is_voice_note,
+                transcribed_text=transcribed_text,
+                deliver_via_whatsapp=deliver_via_whatsapp,
+                extra=report_extra or None,
+            )
 
         # 3. Explicit Location Consent Reply Handling
         if state.awaiting_location_consent and state.pending_lat is not None and state.pending_lon is not None:
@@ -257,11 +354,7 @@ class WhatsAppProcessor:
             state.pending_follow_up = follow_up_target or None
             await self.db.commit()
 
-            target_lang = (
-                state.preferred_language
-                if state.preferred_language in SUPPORTED_LANGUAGES
-                else (state.last_detected_language or "id")
-            )
+            target_lang = _session_language(state)
             localized_loc = await asyncio.to_thread(localize_response, loc_output, target_lang, "reply", model)
 
             await self.history_service.create_message(
@@ -294,15 +387,17 @@ class WhatsAppProcessor:
                 extra={"awaiting_consent": True, "nearest_volcanoes": nearest_list},
             )
 
-        # 5. Detect Regional Language & Translate Query to Indonesian for Exact MAGMA Routing
+        # 5. Detect Regional Language (with multi-turn continuity & Entity Shield) -> Indonesian for Exact MAGMA Routing
+        prev_lang = state.last_detected_language
         prepared = await asyncio.to_thread(
             detect_and_translate_to_indonesian,
             message,
             state.preferred_language or "auto",
             model,
+            prev_lang,
         )
         effective_lang = prepared.target_language or "id"
-        state.last_detected_language = prepared.detected_language or "id"
+        state.last_detected_language = effective_lang
         await self.db.commit()
 
         # Sync detected regional language to active subscription if user is in auto mode
@@ -346,11 +441,32 @@ class WhatsAppProcessor:
                 deliver_via_whatsapp=deliver_via_whatsapp,
             )
 
-        # 7. Follow-up Confirmation ("ya", "nggih", "muhun") / Decline ("tidak", "mboten")
+        # 7. Follow-up Selection ("1"/"2"/"3", "nomor 2", or "ya"/"nggih"/"muhun") / Decline ("tidak", "mboten")
         indonesian_query = prepared.indonesian_query
-        if AFFIRM_RE.fullmatch(message) and state.pending_follow_up:
-            indonesian_query = state.pending_follow_up
-        elif DECLINE_RE.fullmatch(message) and state.pending_follow_up:
+        preserved_volcano_codes = list(prepared.preserved_volcano_codes)
+        pending_options = parse_pending_follow_ups(state.pending_follow_up)
+        selected_follow_up = match_follow_up_selection(message, pending_options) if pending_options else None
+
+        if selected_follow_up:
+            state.pending_follow_up = None
+            selected_query = selected_follow_up["query"].strip()
+            state.recent_follow_ups = (list(state.recent_follow_ups or []) + [selected_query])[-12:]
+            if selected_query.startswith("/"):
+                await self.db.commit()
+                cmd_result, _ = await self._handle_commands(
+                    state,
+                    selected_query,
+                    is_voice_note,
+                    transcribed_text,
+                    deliver_via_whatsapp,
+                    lang_override=effective_lang,
+                )
+                if cmd_result is not None:
+                    return cmd_result
+            else:
+                indonesian_query = selected_query
+                preserved_volcano_codes = []
+        elif DECLINE_RE.fullmatch(message) and pending_options:
             state.pending_follow_up = None
             await self.db.commit()
             decline_txt = "Baik. Silakan tanyakan informasi kebencanaan geologi lainnya kapan saja."
@@ -433,33 +549,50 @@ class WhatsAppProcessor:
             indonesian_query,
         ).strip()
 
-        # 10. Fast Volcano Region / Ranked / Exact Lookup or Central MAGMA AgentRouter
-        volcano_result = await answer_ranked_volcano_query(cleaned_query)
-        if not volcano_result and re.search(r"(?i)\bgunung\b", cleaned_query):
-            volcano_result = await answer_regional_volcano_query(cleaned_query)
-        if not volcano_result:
-            volcano_result = await answer_named_volcano_query(cleaned_query)
+        # 10. Fast Volcano Region / Ranked Lookup or Central MAGMA AgentRouter (with full VAR/VEN/Recommendations)
+        async def lookup():
+            volcano_result = await answer_ranked_volcano_query(cleaned_query)
+            if not volcano_result and not preserved_volcano_codes and re.search(r"(?i)\bgunung\b", cleaned_query):
+                volcano_result = await answer_regional_volcano_query(cleaned_query)
 
-        if volcano_result:
-            raw_answer, raw_data = volcano_result
+            if volcano_result:
+                raw_answer, raw_data = volcano_result
+                result = {
+                    "status": "success",
+                    "output": raw_answer,
+                    "api_call": "/api/v2/volcano/list",
+                    "response": raw_data,
+                    "intent": "VOLCANO_LOOKUP",
+                }
+            else:
+                result = await asyncio.to_thread(
+                    run_with_chat_model,
+                    model,
+                    AgentRouter.route_and_execute,
+                    cleaned_query,
+                    saved_coords,
+                    history_context,
+                    saved_loc_name,
+                    model,
+                    preserved_volcano_codes,
+                )
+            return result
+
+        try:
+            result = await asyncio.wait_for(lookup(), timeout=settings.CHAT_QUERY_TIMEOUT_SECONDS)
+        except Exception as exc:
+            logger.warning("[WHATSAPP] Query unavailable: %s", type(exc).__name__)
             result = {
-                "status": "success",
-                "output": raw_answer,
-                "api_call": "/api/v2/volcano/list",
-                "response": raw_data,
-                "intent": "VOLCANO_LOOKUP",
+                "status": "error",
+                "intent": "DATA_UNAVAILABLE",
+                "output": (
+                    "LAVA belum berhasil menyelesaikan pemeriksaan data resmi. "
+                    "Status dan rekomendasi terbaru belum dapat dipastikan. Silakan coba lagi "
+                    "atau periksa https://magma.esdm.go.id/."
+                ),
+                "api_call": None,
+                "response": None,
             }
-        else:
-            result = await asyncio.to_thread(
-                run_with_chat_model,
-                model,
-                AgentRouter.route_and_execute,
-                cleaned_query,
-                saved_coords,
-                history_context,
-                saved_loc_name,
-                model,
-            )
 
         answer = str(result.get("output") or "").split(f"\n\n{OFFER_MARKER}", 1)[0].strip()
         if not answer:
@@ -467,21 +600,31 @@ class WhatsAppProcessor:
 
         intent = result.get("intent") or "MAGMA_QA"
 
-        # 11. Contextual Non-Repeating Follow-Up Offer
+        # 11. State-Aware Multi-Option Follow-Up Menu (Urgency-First & Facet Tracking)
         previous_questions = [m.message for m in recent_msgs if m.role == "user"]
-        prior_offers = list(state.recent_follow_ups or [])
-        suggestion = None
-        if intent not in {"GRATITUDE", "OUT_OF_SCOPE", "GREETING"}:
-            suggestion = await DynamicFollowUpGenerator.generate(
+        previous_answers = [m.message for m in recent_msgs if m.role == "assistant"]
+        prior_executed = list(state.recent_follow_ups or [])
+        follow_up_options: list[dict[str, str]] = []
+        suggestion: Optional[str] = None
+        if result.get("status") != "error" and intent not in {
+            "GRATITUDE", "OUT_OF_SCOPE", "GREETING", "CLARIFY_VOLCANO", "VOLCANO_NOT_FOUND", "DATA_UNAVAILABLE", "SAFETY_REFUSAL",
+        }:
+            follow_up_options = await DynamicFollowUpGenerator.generate_options(
                 question=cleaned_query,
                 answer=answer,
-                previous=previous_questions + prior_offers,
+                previous=previous_questions + prior_executed,
+                intent=intent,
+                history_answers=previous_answers,
+                has_saved_location=bool(saved_coords),
+                max_options=3,
                 model=model,
             )
-            if suggestion:
-                state.pending_follow_up = suggestion
-                state.recent_follow_ups = (prior_offers + [suggestion])[-12:]
-                answer += f"\n\n{format_lava_follow_up(suggestion)}"
+            if follow_up_options:
+                suggestion = follow_up_options[0]["query"]
+                state.pending_follow_up = serialize_pending_follow_ups(follow_up_options)
+                menu_text = format_lava_follow_up_menu(follow_up_options)
+                if menu_text:
+                    answer += f"\n\n{menu_text}"
 
         await self.db.commit()
 
@@ -525,6 +668,7 @@ class WhatsAppProcessor:
             extra={
                 "translated_query": cleaned_query if prepared.was_translated else None,
                 "suggested_follow_up": suggestion,
+                "follow_up_options": follow_up_options or None,
                 "api_call": result.get("api_call"),
             },
         )
@@ -536,18 +680,27 @@ class WhatsAppProcessor:
         is_voice_note: bool,
         transcribed_text: Optional[str],
         deliver_via_whatsapp: bool,
+        lang_override: Optional[str] = None,
     ) -> tuple[Optional[dict[str, Any]], Optional[str]]:
         command, _, arg = message.strip().partition(" ")
         cmd = command.casefold()
         arg_clean = arg.strip()
 
+        active_cmd_lang = lang_override or _session_language(state)
+
+        async def _loc_cmd(text_val: str, lang_override: Optional[str] = None) -> str:
+            tgt = lang_override if lang_override is not None else active_cmd_lang
+            if tgt not in ("id", "auto") and tgt in SUPPORTED_LANGUAGES:
+                return await asyncio.to_thread(localize_response, text_val, tgt, "reply")
+            return text_val
+
         if cmd == "/help":
             return (
                 await self._finalize(
                     state=state,
-                    output=_build_help_text(),
+                    output=await _loc_cmd(_build_help_text()),
                     intent="CMD_HELP",
-                    detected_lang=state.last_detected_language or "id",
+                    detected_lang=active_cmd_lang,
                     is_voice_note=is_voice_note,
                     transcribed_text=transcribed_text,
                     deliver_via_whatsapp=deliver_via_whatsapp,
@@ -564,9 +717,9 @@ class WhatsAppProcessor:
                 return (
                     await self._finalize(
                         state=state,
-                        output="Mode balasan Voice Note dinonaktifkan. LAVA akan membalas dengan teks saja (Voice Note masuk tetap otomatis dibalas suara untuk aksesibilitas).",
+                        output=await _loc_cmd("Mode balasan Voice Note dinonaktifkan. LAVA akan membalas dengan teks saja (Voice Note masuk tetap otomatis dibalas suara untuk aksesibilitas)."),
                         intent="CMD_VOICE_OFF",
-                        detected_lang=state.last_detected_language or "id",
+                        detected_lang=active_cmd_lang,
                         is_voice_note=False,
                         transcribed_text=transcribed_text,
                         deliver_via_whatsapp=deliver_via_whatsapp,
@@ -582,13 +735,13 @@ class WhatsAppProcessor:
             return (
                 await self._finalize(
                     state=state,
-                    output=(
+                    output=await _loc_cmd(
                         "🎙️ Mode Voice Note aktif!\n"
                         "Setiap jawaban dan peringatan kebencanaan otomatis dari LAVA akan disertai Pesan Suara (Voice Note).\n"
                         "Ketik /text atau /voice off kapan saja untuk kembali ke mode teks."
                     ),
                     intent="CMD_VOICE_ON",
-                    detected_lang=state.last_detected_language or "id",
+                    detected_lang=active_cmd_lang,
                     is_voice_note=is_voice_note,
                     transcribed_text=transcribed_text,
                     deliver_via_whatsapp=deliver_via_whatsapp,
@@ -603,9 +756,9 @@ class WhatsAppProcessor:
             return (
                 await self._finalize(
                     state=state,
-                    output="Mode teks aktif. LAVA akan membalas pesan teks dengan teks saja. Ketik /voice untuk mengaktifkan balasan suara.",
+                    output=await _loc_cmd("Mode teks aktif. LAVA akan membalas pesan teks dengan teks saja. Ketik /voice untuk mengaktifkan balasan suara."),
                     intent="CMD_TEXT",
-                    detected_lang=state.last_detected_language or "id",
+                    detected_lang=active_cmd_lang,
                     is_voice_note=False,
                     transcribed_text=transcribed_text,
                     deliver_via_whatsapp=deliver_via_whatsapp,
@@ -619,7 +772,7 @@ class WhatsAppProcessor:
                 return (
                     await self._finalize(
                         state=state,
-                        output=(
+                        output=await _loc_cmd(
                             f"Bahasa aktif saat ini: {language_display_name(state.preferred_language)}.\n\n"
                             "Cara mengganti bahasa:\n"
                             "- /bahasa auto (deteksi otomatis)\n"
@@ -631,7 +784,7 @@ class WhatsAppProcessor:
                             f"Bahasa didukung: {supported_str}"
                         ),
                         intent="CMD_LANG_INFO",
-                        detected_lang=state.last_detected_language or "id",
+                        detected_lang=active_cmd_lang,
                         is_voice_note=is_voice_note,
                         transcribed_text=transcribed_text,
                         deliver_via_whatsapp=deliver_via_whatsapp,
@@ -643,9 +796,9 @@ class WhatsAppProcessor:
                 return (
                     await self._finalize(
                         state=state,
-                        output=f"Bahasa '{arg_clean}' belum dikenali. Coba: /bahasa auto, /bahasa indonesia, /bahasa jawa, /bahasa sunda, /bahasa bali, /bahasa minang, /bahasa madura, /bahasa bugis, /bahasa batak.",
+                        output=await _loc_cmd(f"Bahasa '{arg_clean}' belum dikenali. Coba: /bahasa auto, /bahasa indonesia, /bahasa jawa, /bahasa sunda, /bahasa bali, /bahasa minang, /bahasa madura, /bahasa bugis, /bahasa batak."),
                         intent="CMD_LANG_UNKNOWN",
-                        detected_lang=state.last_detected_language or "id",
+                        detected_lang=active_cmd_lang,
                         is_voice_note=is_voice_note,
                         transcribed_text=transcribed_text,
                         deliver_via_whatsapp=deliver_via_whatsapp,
@@ -653,11 +806,12 @@ class WhatsAppProcessor:
                     None,
                 )
             state.preferred_language = parsed
+            state.last_detected_language = "id" if parsed == "auto" else parsed
             await self.db.commit()
             await self.sub_service.sync_user_preferences(state.phone_number, preferred_language=parsed)
             msg = f"Preferensi bahasa LAVA diubah ke: {language_display_name(parsed)}.\nJawaban dan peringatan kebencanaan otomatis akan menyesuaikan bahasa pilihan Anda."
             if parsed not in ("id", "auto"):
-                msg = await asyncio.to_thread(localize_response, msg, parsed, "reply")
+                msg = await _loc_cmd(msg, parsed)
             return (
                 await self._finalize(
                     state=state,
@@ -695,9 +849,9 @@ class WhatsAppProcessor:
             return (
                 await self._finalize(
                     state=state,
-                    output=out,
+                    output=await _loc_cmd(out),
                     intent="CMD_LOKASI",
-                    detected_lang=state.last_detected_language or "id",
+                    detected_lang=active_cmd_lang,
                     is_voice_note=is_voice_note,
                     transcribed_text=transcribed_text,
                     deliver_via_whatsapp=deliver_via_whatsapp,
@@ -709,12 +863,12 @@ class WhatsAppProcessor:
             return (
                 await self._finalize(
                     state=state,
-                    output=(
+                    output=await _loc_cmd(
                         "Untuk memperbarui lokasi terdaftar Anda:\n"
                         "Klik tombol lampiran (📎) di WhatsApp > pilih Lokasi > kirim lokasi terbaru Anda, lalu balas SETUJU."
                     ),
                     intent="CMD_UBAH_LOKASI",
-                    detected_lang=state.last_detected_language or "id",
+                    detected_lang=active_cmd_lang,
                     is_voice_note=is_voice_note,
                     transcribed_text=transcribed_text,
                     deliver_via_whatsapp=deliver_via_whatsapp,
@@ -733,9 +887,9 @@ class WhatsAppProcessor:
             return (
                 await self._finalize(
                     state=state,
-                    output=out,
+                    output=await _loc_cmd(out),
                     intent="CMD_STOP_ALERT",
-                    detected_lang=state.last_detected_language or "id",
+                    detected_lang=active_cmd_lang,
                     is_voice_note=is_voice_note,
                     transcribed_text=transcribed_text,
                     deliver_via_whatsapp=deliver_via_whatsapp,
@@ -758,9 +912,72 @@ class WhatsAppProcessor:
             return (
                 await self._finalize(
                     state=state,
-                    output=out,
+                    output=await _loc_cmd(out),
                     intent="CMD_DELETE_LOCATION",
-                    detected_lang=state.last_detected_language or "id",
+                    detected_lang=active_cmd_lang,
+                    is_voice_note=is_voice_note,
+                    transcribed_text=transcribed_text,
+                    deliver_via_whatsapp=deliver_via_whatsapp,
+                ),
+                None,
+            )
+
+        if cmd in {"/laporan", "/lapor", "/aduan"}:
+            state.pending_follow_up = None
+            state.awaiting_location_consent = False
+            await self.db.commit()
+            saved_loc = await self.sub_service.get_by_phone(state.phone_number)
+            report_text, report_intent = await self.report_service.start_report(
+                session_id=state.session_id,
+                phone_number=state.phone_number,
+                inline_text=arg_clean,
+                saved_location=saved_loc,
+                input_type="voice" if is_voice_note else "text",
+            )
+            localized_report = await _loc_cmd(report_text)
+            await self.history_service.create_message(
+                session_id=state.session_id,
+                phone_number=state.phone_number,
+                role="user",
+                message=message,
+                input_type="voice" if is_voice_note else "text",
+                detected_language=active_cmd_lang,
+            )
+            await self.history_service.create_message(
+                session_id=state.session_id,
+                phone_number=state.phone_number,
+                role="assistant",
+                message=localized_report,
+                input_type="voice" if is_voice_note else "text",
+                detected_language=active_cmd_lang,
+                intent=report_intent,
+            )
+            return (
+                await self._finalize(
+                    state=state,
+                    output=localized_report,
+                    intent=report_intent,
+                    detected_lang=active_cmd_lang,
+                    is_voice_note=is_voice_note,
+                    transcribed_text=transcribed_text,
+                    deliver_via_whatsapp=deliver_via_whatsapp,
+                ),
+                None,
+            )
+
+        if cmd == "/batal":
+            cleared = await self.report_service.clear_draft(state.session_id)
+            out = (
+                "Baik, pengisian laporan dibatalkan. Anda dapat mengetik /laporan kapan saja jika ingin melapor kembali."
+                if cleared
+                else "Tidak ada pengisian laporan yang sedang berlangsung saat ini."
+            )
+            return (
+                await self._finalize(
+                    state=state,
+                    output=await _loc_cmd(out),
+                    intent="REPORT_CANCELLED" if cleared else "CMD_CANCEL_EMPTY",
+                    detected_lang=active_cmd_lang,
                     is_voice_note=is_voice_note,
                     transcribed_text=transcribed_text,
                     deliver_via_whatsapp=deliver_via_whatsapp,
@@ -770,16 +987,18 @@ class WhatsAppProcessor:
 
         if cmd == "/reset":
             state.pending_follow_up = None
+            state.recent_follow_ups = []
             state.awaiting_location_consent = False
             state.pending_lat = None
             state.pending_lon = None
             await self.db.commit()
+            await self.report_service.clear_draft(state.session_id)
             return (
                 await self._finalize(
                     state=state,
-                    output="Sesi percakapan LAVA telah direset. Silakan ajukan pertanyaan baru.",
+                    output=await _loc_cmd("Sesi percakapan LAVA telah direset. Silakan ajukan pertanyaan baru."),
                     intent="CMD_RESET",
-                    detected_lang=state.last_detected_language or "id",
+                    detected_lang=active_cmd_lang,
                     is_voice_note=is_voice_note,
                     transcribed_text=transcribed_text,
                     deliver_via_whatsapp=deliver_via_whatsapp,
@@ -799,11 +1018,7 @@ class WhatsAppProcessor:
         model: Optional[str],
         deliver_via_whatsapp: bool,
     ) -> Optional[dict[str, Any]]:
-        target_lang = (
-            state.preferred_language
-            if state.preferred_language in SUPPORTED_LANGUAGES
-            else (state.last_detected_language or "id")
-        )
+        target_lang = _session_language(state)
 
         if AFFIRM_RE.fullmatch(message.strip()):
             sub = await self.sub_service.save_consented_location(
@@ -905,10 +1120,11 @@ class WhatsAppProcessor:
         deliver_via_whatsapp: bool,
         extra: Optional[dict[str, Any]] = None,
     ) -> dict[str, Any]:
-        clean_output = strip_whatsapp_asterisks(output)
+        clean_output = ensure_non_official_disclaimer(strip_whatsapp_asterisks(output))
         display_output = clean_output
         if is_voice_note and transcribed_text:
-            display_output = f'🎙️ Pesan Suara: "{transcribed_text}"\n\n{clean_output}'
+            caption = "🎙️ Pesan Suara:" if detected_lang == "id" else "🎙️"
+            display_output = f'{caption} "{transcribed_text}"\n\n{clean_output}'
 
         should_send_voice = bool(
             state.voice_mode
