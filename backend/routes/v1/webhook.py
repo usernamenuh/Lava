@@ -80,6 +80,9 @@ def parse_evolution_payload(payload: dict[str, Any]) -> Optional[dict[str, Any]]
 
     loc_msg = msg.get("locationMessage") or msg.get("liveLocationMessage")
     audio_msg = msg.get("audioMessage")
+    doc_msg = msg.get("documentMessage")
+    if not isinstance(doc_msg, dict) and isinstance(msg.get("documentWithCaptionMessage"), dict):
+        doc_msg = (msg["documentWithCaptionMessage"].get("message") or {}).get("documentMessage")
 
     text = (
         msg.get("conversation")
@@ -87,6 +90,7 @@ def parse_evolution_payload(payload: dict[str, Any]) -> Optional[dict[str, Any]]
         or (msg.get("buttonsResponseMessage") or {}).get("selectedDisplayText")
         or (msg.get("listResponseMessage") or {}).get("title")
         or (msg.get("imageMessage") or {}).get("caption")
+        or (doc_msg.get("caption") if isinstance(doc_msg, dict) else None)
         or ""
     ).strip()[:4000]
 
@@ -109,7 +113,12 @@ def parse_evolution_payload(payload: dict[str, Any]) -> Optional[dict[str, Any]]
     audio_mimetype = (audio_msg.get("mimetype") if is_audio else None) or "audio/ogg"
     embedded_audio_b64 = msg.get("base64") if is_audio and isinstance(msg.get("base64"), str) else None
 
-    if not text and latitude is None and not is_audio:
+    is_document = isinstance(doc_msg, dict)
+    document_filename = (doc_msg.get("fileName") or doc_msg.get("title") or "dokumen.pdf").strip()[:255] if is_document else None
+    document_mimetype = (doc_msg.get("mimetype") if is_document else None) or "application/octet-stream"
+    embedded_document_b64 = msg.get("base64") if is_document and isinstance(msg.get("base64"), str) else None
+
+    if not text and latitude is None and not is_audio and not is_document:
         return None
 
     return {
@@ -123,6 +132,10 @@ def parse_evolution_payload(payload: dict[str, Any]) -> Optional[dict[str, Any]]
         "is_audio": is_audio,
         "audio_mimetype": audio_mimetype,
         "embedded_audio_b64": embedded_audio_b64,
+        "is_document": is_document,
+        "document_filename": document_filename,
+        "document_mimetype": document_mimetype,
+        "embedded_document_b64": embedded_document_b64,
         "raw_data": data,
     }
 
@@ -130,6 +143,9 @@ def parse_evolution_payload(payload: dict[str, Any]) -> Optional[dict[str, Any]]
 async def _process_webhook_in_background(parsed: dict[str, Any]) -> None:
     audio_base64: Optional[str] = parsed.get("embedded_audio_b64")
     audio_mimetype: Optional[str] = parsed.get("audio_mimetype")
+    document_base64: Optional[str] = parsed.get("embedded_document_b64")
+    document_filename: Optional[str] = parsed.get("document_filename")
+    document_mimetype: Optional[str] = parsed.get("document_mimetype")
 
     if parsed.get("is_audio") and not audio_base64:
         audio_base64, downloaded_mime = await evolution_client.download_media_base64(parsed["raw_data"])
@@ -154,6 +170,18 @@ async def _process_webhook_in_background(parsed: dict[str, Any]) -> None:
             )
             return
 
+    if parsed.get("is_document") and not document_base64:
+        document_base64, dl_doc_mime = await evolution_client.download_media_base64(parsed["raw_data"])
+        if dl_doc_mime:
+            document_mimetype = dl_doc_mime
+        if not document_base64:
+            await evolution_client.send_text(
+                parsed["phone_number"],
+                "❌ Dokumen Gagal Diproses\n\n"
+                "LAVA gagal mengunduh file dokumen dari WhatsApp Media API. Silakan kirim ulang dokumen Anda.",
+            )
+            return
+
     try:
         async with async_session() as db:
             processor = WhatsAppProcessor(db)
@@ -166,6 +194,11 @@ async def _process_webhook_in_background(parsed: dict[str, Any]) -> None:
                 location_name=parsed["location_name"],
                 audio_base64=audio_base64,
                 audio_mimetype=audio_mimetype,
+                document_base64=document_base64,
+                document_filename=document_filename,
+                document_mimetype=document_mimetype,
+                message_id=parsed.get("message_id"),
+                process_document_inline=False,
                 deliver_via_whatsapp=True,
             )
     except Exception as exc:
@@ -202,5 +235,6 @@ async def evolution_webhook(request: Request, background_tasks: BackgroundTasks)
         "status": "accepted",
         "phone_number": parsed["phone_number"],
         "is_audio": parsed["is_audio"],
+        "is_document": parsed.get("is_document", False),
         "has_location": parsed["latitude"] is not None,
     }

@@ -13,6 +13,7 @@ import { Busy, GlassCard } from "../components/ui";
 
 const WorkspaceLayout = lazy(() => import("../layouts/WorkspaceLayout"));
 const Login = lazy(() => import("../features/auth/Login"));
+const WhatsAppVerify = lazy(() => import("../features/auth/WhatsAppVerify"));
 const Dashboard = lazy(() => import("../features/overview/Dashboard"));
 const Monitoring = lazy(() => import("../features/monitoring/Monitoring"));
 const Locations = lazy(() => import("../features/locations/Locations"));
@@ -21,6 +22,9 @@ const Notifications = lazy(
 );
 const AiMonitoring = lazy(
   () => import("../features/ai-monitoring/AiMonitoring"),
+);
+const KnowledgeBase = lazy(
+  () => import("../features/knowledge-base/KnowledgeBase"),
 );
 const Reports = lazy(() => import("../features/reports/Reports"));
 
@@ -71,6 +75,7 @@ export function AppRouter() {
             <Route index element={<Navigate replace to="/dashboard" />} />
           </Route>
           <Route path="/login" element={<Login />} />
+          <Route path="/wa-verify" element={<WhatsAppVerify />} />
           <Route path="/403" element={<RouteMessage forbidden />} />
           <Route element={<Guard />}>
             <Route element={<WorkspaceLayout />}>
@@ -79,6 +84,7 @@ export function AppRouter() {
               <Route path="/locations" element={<Locations />} />
               <Route path="/notifications" element={<Notifications />} />
               <Route path="/ai-monitoring" element={<AiMonitoring />} />
+              <Route path="/knowledge-base" element={<KnowledgeBase />} />
               <Route path="/reports" element={<Reports />} />
             </Route>
           </Route>

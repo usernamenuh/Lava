@@ -12,14 +12,17 @@ Orchestrates:
 from __future__ import annotations
 
 import asyncio
+import base64
 import logging
 import re
 from datetime import datetime
 from typing import Any, Optional
 
+from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.config import settings
+from models.rag_document import RagDocument
 from models.whatsapp_session import WhatsAppSession
 from services.agent_router import AgentRouter
 from services.chat_history_service import ChatHistoryService
@@ -35,6 +38,7 @@ from services.regional_language import (
     parse_language_code,
 )
 from services.tts_service import send_whatsapp_voice_note
+from services.whatsapp_admin_service import WhatsAppAdminService
 from services.whatsapp_follow_ups import (
     DynamicFollowUpGenerator,
     format_lava_follow_up,
@@ -66,6 +70,7 @@ def strip_whatsapp_asterisks(text: str) -> str:
 
 _NON_OFFICIAL_DISCLAIMER = "Catatan: LAVA adalah asisten informasi pendukung, bukan kanal peringatan resmi PVMBG."
 _MAGMA_SOURCE_LINE_RE = re.compile(r"(?m)^([^\n]*MAGMA Indonesia,\s*PVMBG[^\n]*)$")
+_DOC_QUERY_PREFIX = "__DOC_QUERY__:"
 
 
 def ensure_non_official_disclaimer(text: str) -> str:
@@ -100,12 +105,25 @@ def _greeting_match(clean_msg: str) -> bool:
     return clean_msg.startswith(("siapa lava", "apa itu lava"))
 
 
-def _build_help_text() -> str:
+def _build_help_text(*, is_admin: bool = False) -> str:
+    admin_section = ""
+    if is_admin:
+        admin_section = (
+            "\n\nPerintah Khusus Admin (Terautentikasi):\n"
+            "- Kirim dokumen (PDF/DOCX/TXT/MD) : Unggah langsung ke Knowledge Base RAG\n"
+            "- /upload : Panduan pengunggahan dokumen Knowledge Base\n"
+            "- /documents : Lihat daftar dokumen di Knowledge Base\n"
+            "- /status : Cek status pemrosesan dokumen terbaru\n"
+            "- /logout : Akhiri sesi admin WhatsApp\n"
+            "- /cancel : Batalkan proses interaktif yang sedang berjalan"
+        )
     return (
         "🌋 Panduan LAVA - Asisten AI Informasi Kebencanaan Geologi (sumber: MAGMA Indonesia, PVMBG):\n\n"
         "Anda dapat bertanya lewat teks, Voice Note (pesan suara), atau Bahasa Daerah Indonesia "
         "(Jawa, Sunda, Bali, Minang, Madura, Bugis, Batak, dll).\n\n"
         "Perintah WhatsApp LAVA:\n"
+        "- Chat langsung (tanpa slash) : Tanya informasi kebencanaan resmi MAGMA Indonesia (status gunung api, erupsi, VONA, gempa/tsunami, gerakan tanah)\n"
+        "- /doc <pertanyaan> : Tanya seputar isi dokumen Knowledge Base (panduan mitigasi, SOP evakuasi, dll.; ketik /doc untuk lihat daftar dokumen)\n"
         "- Share Location (Lampiran > Lokasi) : Cek potensi bahaya terdekat & daftar Peringatan Otomatis berbasis lokasi\n"
         "- /lokasi : Cek lokasi terdaftar & status peringatan otomatis Anda\n"
         "- /laporan : Kirim laporan/pengaduan kejadian bencana ke Admin LAVA (/laporan status untuk cek progres)\n"
@@ -115,13 +133,17 @@ def _build_help_text() -> str:
         "- /bahasa <nama> : Pilih bahasa jawaban (mis. /bahasa jawa, /bahasa sunda, /bahasa bali, /bahasa minang, /bahasa auto)\n"
         "- /voice : Aktifkan balasan Voice Note di setiap jawaban & peringatan (ramah tunanetra)\n"
         "- /text : Kembali ke balasan teks saja (Voice Note masuk tetap otomatis dibalas suara)\n"
-        "- /help : Tampilkan panduan ini\n\n"
+        "- /login : Autentikasi khusus administrator (tautan aman sekali pakai)\n"
+        "- /cancel : Batalkan proses interaktif yang sedang berlangsung\n"
+        "- /help : Tampilkan panduan ini"
+        f"{admin_section}\n\n"
         "Contoh pertanyaan:\n"
         "- Bagaimana status Gunung Merapi saat ini?\n"
         "- Gunung api apa saja yang berstatus Siaga?\n"
         "- Piye kabare Gunung Semeru saiki?\n"
         "- Kumaha status Gunung Tangkuban Parahu ayeuna?\n"
-        "- Apa info gempa bumi atau longsor terbaru?\n\n"
+        "- Apa info gempa bumi atau longsor terbaru?\n"
+        "- /doc Apa saja isi wajib Tas Siaga Bencana?\n\n"
         f"{_NON_OFFICIAL_DISCLAIMER}"
     )
 
@@ -131,11 +153,12 @@ def _build_intro_text() -> str:
         "Halo! Saya LAVA, asisten AI informasi kebencanaan geologi melalui WhatsApp "
         "yang bersumber dari MAGMA Indonesia, PVMBG (Badan Geologi, Kementerian ESDM).\n\n"
         "Layanan utama LAVA:\n"
-        "1. Info Real-Time MAGMA: Status gunung api Indonesia, erupsi terbaru, gempa bumi/tsunami, dan gerakan tanah (longsor).\n"
-        "2. Peringatan Dini Otomatis Berbasis Lokasi: Kirim Share Location Anda dan berikan persetujuan agar LAVA otomatis mengirim peringatan jika ada bencana resmi di sekitar wilayah Anda.\n"
-        "3. Inklusif & Ramah Tunanetra: Kirim Voice Note kapan saja dan LAVA akan menjawab dengan teks sekaligus Voice Note.\n"
-        "4. Bahasa Daerah Indonesia: Anda bisa bertanya dalam Bahasa Jawa, Sunda, Bali, Minang, Madura, Bugis, Batak, dan lainnya.\n\n"
-        "Ketik /help untuk melihat semua perintah, atau langsung tanyakan kondisi gunung api, gempa, maupun kirim lokasi Anda!\n\n"
+        "1. Info Real-Time MAGMA (chat langsung): Status gunung api Indonesia, erupsi terbaru, gempa bumi/tsunami, dan gerakan tanah (longsor).\n"
+        "2. Tanya Dokumen Knowledge Base (/doc): Ketik /doc <pertanyaan> untuk mencari panduan mitigasi dan SOP dari dokumen resmi yang dikelola admin.\n"
+        "3. Peringatan Dini Otomatis Berbasis Lokasi: Kirim Share Location Anda dan berikan persetujuan agar LAVA otomatis mengirim peringatan jika ada bencana resmi di sekitar wilayah Anda.\n"
+        "4. Inklusif & Ramah Tunanetra: Kirim Voice Note kapan saja dan LAVA akan menjawab dengan teks sekaligus Voice Note.\n"
+        "5. Bahasa Daerah Indonesia: Anda bisa bertanya dalam Bahasa Jawa, Sunda, Bali, Minang, Madura, Bugis, Batak, dan lainnya.\n\n"
+        "Ketik /help untuk melihat semua perintah, /doc untuk melihat dokumen panduan, atau langsung tanyakan kondisi gunung api, gempa, maupun kirim lokasi Anda!\n\n"
         f"{_NON_OFFICIAL_DISCLAIMER}"
     )
 
@@ -152,6 +175,7 @@ class WhatsAppProcessor:
         self.history_service = ChatHistoryService(db)
         self.sub_service = LocationSubscriptionService(db)
         self.report_service = CitizenReportService(db)
+        self.admin_service = WhatsAppAdminService(db)
 
     async def _get_or_create_session(
         self,
@@ -184,6 +208,11 @@ class WhatsAppProcessor:
         location_name: Optional[str] = None,
         audio_base64: Optional[str] = None,
         audio_mimetype: Optional[str] = None,
+        document_base64: Optional[str] = None,
+        document_filename: Optional[str] = None,
+        document_mimetype: Optional[str] = None,
+        message_id: Optional[str] = None,
+        process_document_inline: bool = True,
         model: Optional[str] = None,
         deliver_via_whatsapp: bool = False,
     ) -> dict[str, Any]:
@@ -194,6 +223,46 @@ class WhatsAppProcessor:
 
         if deliver_via_whatsapp:
             await evolution_client.send_presence(clean_phone, "composing")
+
+        # 0. Isolated WhatsApp Admin Document Upload (never mixed with public ChatHistory)
+        if document_base64 is not None:
+            raw_b64 = (document_base64 or "").strip()
+            if "," in raw_b64 and raw_b64.lower().startswith("data:"):
+                raw_b64 = raw_b64.split(",", 1)[1].strip()
+            try:
+                content_bytes = base64.b64decode(raw_b64, validate=True) if raw_b64 else b""
+            except Exception:
+                return await self._finalize(
+                    state=state,
+                    output="❌ Dokumen Gagal Diproses\n\nDokumen rusak atau tidak dapat dibaca.",
+                    intent="WA_ADMIN_UPLOAD_FAILED",
+                    detected_lang="id",
+                    is_voice_note=False,
+                    transcribed_text=None,
+                    deliver_via_whatsapp=deliver_via_whatsapp,
+                )
+
+            upload_res = await self.admin_service.handle_document_upload(
+                phone_number=clean_phone,
+                filename=document_filename or "dokumen.pdf",
+                content_bytes=content_bytes,
+                mimetype=document_mimetype,
+                message_id=message_id,
+                process_inline=process_document_inline,
+                deliver_via_whatsapp=deliver_via_whatsapp,
+            )
+            # For queued async path, handle_document_upload already sent the "Dokumen Diterima" WA message
+            already_sent = upload_res.get("status") == "queued" and deliver_via_whatsapp
+            return await self._finalize(
+                state=state,
+                output=upload_res["output"],
+                intent=f"WA_ADMIN_UPLOAD_{str(upload_res.get('status') or 'done').upper()}",
+                detected_lang="id",
+                is_voice_note=False,
+                transcribed_text=None,
+                deliver_via_whatsapp=False if already_sent else deliver_via_whatsapp,
+                extra={k: v for k, v in upload_res.items() if k != "output"},
+            )
 
         is_voice_note = False
         transcribed_text: Optional[str] = None
@@ -255,16 +324,38 @@ class WhatsAppProcessor:
             message = f"[LOKASI: {latitude}, {longitude}{loc_label}]"
 
         # 2. Slash Commands
+        is_doc_mode = False
+        raw_user_message = message
         cmd_result, inline_msg = await self._handle_commands(
             state, message, is_voice_note, transcribed_text, deliver_via_whatsapp
         )
         if cmd_result is not None:
             return cmd_result
         if inline_msg is not None:
-            message = inline_msg
+            if inline_msg.startswith(_DOC_QUERY_PREFIX):
+                is_doc_mode = True
+                message = inline_msg[len(_DOC_QUERY_PREFIX):].strip()
+            else:
+                message = inline_msg
+
+        # 2.2. Isolated WhatsApp Admin /login email input (never stored in public ChatHistory)
+        if not is_doc_mode:
+            pending_admin_login = await self.admin_service.get_pending_login(clean_phone)
+            if pending_admin_login is not None:
+                login_reply, raw_token = await self.admin_service.handle_pending_login_email(clean_phone, message)
+                return await self._finalize(
+                    state=state,
+                    output=login_reply,
+                    intent="WA_ADMIN_LOGIN_LINK" if raw_token else "WA_ADMIN_LOGIN_EMAIL_INVALID",
+                    detected_lang="id",
+                    is_voice_note=False,
+                    transcribed_text=None,
+                    deliver_via_whatsapp=deliver_via_whatsapp,
+                    extra={"auth_link_issued": bool(raw_token)},
+                )
 
         # 2.5. Active Citizen Report Wizard (`/laporan` multi-step flow)
-        active_report_draft = await self.report_service.get_draft(session_id)
+        active_report_draft = None if is_doc_mode else await self.report_service.get_draft(session_id)
         if active_report_draft is not None:
             target_lang = _session_language(state)
             saved_loc = await self.sub_service.get_by_phone(clean_phone)
@@ -325,7 +416,7 @@ class WhatsAppProcessor:
             )
 
         # 3. Explicit Location Consent Reply Handling
-        if state.awaiting_location_consent and state.pending_lat is not None and state.pending_lon is not None:
+        if not is_doc_mode and state.awaiting_location_consent and state.pending_lat is not None and state.pending_lon is not None:
             consent_res = await self._handle_consent_reply(
                 state=state,
                 message=message,
@@ -406,9 +497,9 @@ class WhatsAppProcessor:
                 clean_phone, preferred_language=prepared.detected_language
             )
 
-        # 6. Greetings
+        # 6. Greetings (bypass when explicitly querying Knowledge Base via /doc)
         clean_msg = re.sub(r"[^\w\s]", "", message.lower()).strip()
-        if _greeting_match(clean_msg):
+        if not is_doc_mode and _greeting_match(clean_msg):
             state.pending_follow_up = None
             await self.db.commit()
             intro = _build_intro_text()
@@ -444,7 +535,7 @@ class WhatsAppProcessor:
         # 7. Follow-up Selection ("1"/"2"/"3", "nomor 2", or "ya"/"nggih"/"muhun") / Decline ("tidak", "mboten")
         indonesian_query = prepared.indonesian_query
         preserved_volcano_codes = list(prepared.preserved_volcano_codes)
-        pending_options = parse_pending_follow_ups(state.pending_follow_up)
+        pending_options = parse_pending_follow_ups(state.pending_follow_up) if not is_doc_mode else []
         selected_follow_up = match_follow_up_selection(message, pending_options) if pending_options else None
 
         if selected_follow_up:
@@ -494,7 +585,8 @@ class WhatsAppProcessor:
 
         # Quick safety check when user asks "apakah lokasi saya aman?" and has saved DB location
         is_asking_own_loc = bool(
-            detect_location_question(indonesian_query)
+            not is_doc_mode
+            and detect_location_question(indonesian_query)
             and re.search(r"\b(saya|aku|disini|di\s+sini|rumah|lokasiku|posisiku)\b", indonesian_query, re.IGNORECASE)
         )
         if is_asking_own_loc and saved_coords:
@@ -549,8 +641,21 @@ class WhatsAppProcessor:
             indonesian_query,
         ).strip()
 
-        # 10. Fast Volcano Region / Ranked Lookup or Central MAGMA AgentRouter (with full VAR/VEN/Recommendations)
+        # 10. Dedicated Knowledge Base (/doc) OR Central MAGMA API AgentRouter
         async def lookup():
+            if is_doc_mode:
+                return await asyncio.to_thread(
+                    run_with_chat_model,
+                    model,
+                    AgentRouter.route_document_query,
+                    cleaned_query,
+                    saved_coords,
+                    history_context,
+                    saved_loc_name,
+                    model,
+                    preserved_volcano_codes,
+                )
+
             volcano_result = await answer_ranked_volcano_query(cleaned_query)
             if not volcano_result and not preserved_volcano_codes and re.search(r"(?i)\bgunung\b", cleaned_query):
                 volcano_result = await answer_regional_volcano_query(cleaned_query)
@@ -607,7 +712,7 @@ class WhatsAppProcessor:
         follow_up_options: list[dict[str, str]] = []
         suggestion: Optional[str] = None
         if result.get("status") != "error" and intent not in {
-            "GRATITUDE", "OUT_OF_SCOPE", "GREETING", "CLARIFY_VOLCANO", "VOLCANO_NOT_FOUND", "DATA_UNAVAILABLE", "SAFETY_REFUSAL",
+            "GRATITUDE", "OUT_OF_SCOPE", "GREETING", "CLARIFY_VOLCANO", "VOLCANO_NOT_FOUND", "DATA_UNAVAILABLE", "SAFETY_REFUSAL", "RAG_NO_SOURCE", "RAG_KNOWLEDGE_BASE",
         }:
             follow_up_options = await DynamicFollowUpGenerator.generate_options(
                 question=cleaned_query,
@@ -640,7 +745,7 @@ class WhatsAppProcessor:
             session_id=session_id,
             phone_number=clean_phone,
             role="user",
-            message=message,
+            message=raw_user_message if is_doc_mode else message,
             input_type=input_type,
             detected_language=prepared.detected_language,
             geo_location=list(saved_coords) if saved_coords else None,
@@ -673,6 +778,49 @@ class WhatsAppProcessor:
             },
         )
 
+    async def _build_public_doc_guide(self) -> str:
+        """Build a safe public guide for `/doc` listing active Knowledge Base documents."""
+        docs = list(
+            (
+                await self.db.execute(
+                    select(RagDocument)
+                    .where(
+                        RagDocument.processing_status == "Completed",
+                        RagDocument.is_active.is_(True),
+                        RagDocument.stored_chunks > 0,
+                    )
+                    .order_by(desc(RagDocument.uploaded_at))
+                    .limit(10)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        if not docs:
+            return (
+                "📚 Pencarian Dokumen Knowledge Base (/doc)\n\n"
+                "Saat ini belum ada dokumen Knowledge Base yang aktif di sistem.\n"
+                "Untuk menanyakan informasi kebencanaan resmi MAGMA Indonesia (status gunung api, erupsi, "
+                "VONA, gempa bumi, tsunami, atau gerakan tanah), silakan kirim pertanyaan langsung tanpa /doc."
+            )
+
+        doc_lines = "\n".join(
+            f"{idx}. {d.original_filename} ({d.total_pages} hal.)"
+            for idx, d in enumerate(docs, start=1)
+        )
+        return (
+            f"📚 Pencarian Dokumen Knowledge Base LAVA ({len(docs)} dokumen aktif)\n\n"
+            f"Daftar dokumen tersedia:\n{doc_lines}\n\n"
+            "Cara menanyakan isi dokumen:\n"
+            "Kirim pesan diawali /doc diikuti pertanyaan Anda.\n\n"
+            "Contoh:\n"
+            "- /doc Apa saja isi wajib Tas Siaga Bencana?\n"
+            "- /doc Bagaimana langkah keselamatan saat hujan abu vulkanik?\n"
+            "- /doc Bagaimana SOP evakuasi saat tanah longsor?\n"
+            "- /doc Bagaimana status Gunung Merapi sekarang dan persiapan tas siaga bencananya?\n\n"
+            "Catatan: Chat biasa tanpa /doc tetap fokus 100% pada data resmi MAGMA Indonesia (PVMBG)."
+        )
+
     async def _handle_commands(
         self,
         state: WhatsAppSession,
@@ -695,14 +843,122 @@ class WhatsAppProcessor:
             return text_val
 
         if cmd == "/help":
+            admin_sess, _ = await self.admin_service.get_active_session(state.phone_number)
             return (
                 await self._finalize(
                     state=state,
-                    output=await _loc_cmd(_build_help_text()),
+                    output=await _loc_cmd(_build_help_text(is_admin=admin_sess is not None)),
                     intent="CMD_HELP",
                     detected_lang=active_cmd_lang,
                     is_voice_note=is_voice_note,
                     transcribed_text=transcribed_text,
+                    deliver_via_whatsapp=deliver_via_whatsapp,
+                ),
+                None,
+            )
+
+        # Dedicated public Knowledge Base (RAG) document query command (`/doc <pertanyaan>`)
+        if cmd in {"/doc", "/dokumen"}:
+            if not arg_clean:
+                guide_text = await self._build_public_doc_guide()
+                return (
+                    await self._finalize(
+                        state=state,
+                        output=await _loc_cmd(guide_text),
+                        intent="CMD_DOC_HELP",
+                        detected_lang=active_cmd_lang,
+                        is_voice_note=is_voice_note,
+                        transcribed_text=transcribed_text,
+                        deliver_via_whatsapp=deliver_via_whatsapp,
+                    ),
+                    None,
+                )
+            return None, f"{_DOC_QUERY_PREFIX}{arg_clean}"
+
+        # Isolated WhatsApp Admin Authentication & Knowledge Base Management Commands
+        if cmd == "/login":
+            if arg_clean:
+                reply, raw_token = await self.admin_service.handle_pending_login_email(state.phone_number, arg_clean)
+                return (
+                    await self._finalize(
+                        state=state,
+                        output=reply,
+                        intent="WA_ADMIN_LOGIN_LINK" if raw_token else "WA_ADMIN_LOGIN_EMAIL_INVALID",
+                        detected_lang="id",
+                        is_voice_note=False,
+                        transcribed_text=None,
+                        deliver_via_whatsapp=deliver_via_whatsapp,
+                        extra={"auth_link_issued": bool(raw_token)},
+                    ),
+                    None,
+                )
+            prompt = await self.admin_service.start_login_flow(state.phone_number)
+            return (
+                await self._finalize(
+                    state=state,
+                    output=prompt,
+                    intent="WA_ADMIN_LOGIN_START",
+                    detected_lang="id",
+                    is_voice_note=False,
+                    transcribed_text=None,
+                    deliver_via_whatsapp=deliver_via_whatsapp,
+                ),
+                None,
+            )
+
+        if cmd == "/logout":
+            out = await self.admin_service.logout(state.phone_number)
+            return (
+                await self._finalize(
+                    state=state,
+                    output=out,
+                    intent="WA_ADMIN_LOGOUT",
+                    detected_lang="id",
+                    is_voice_note=False,
+                    transcribed_text=None,
+                    deliver_via_whatsapp=deliver_via_whatsapp,
+                ),
+                None,
+            )
+
+        if cmd in {"/upload", "/documents", "/status"}:
+            admin_sess, reason = await self.admin_service.get_active_session(state.phone_number)
+            if not admin_sess:
+                if reason == "expired":
+                    denied_msg = "⏰ Sesi admin Anda telah kedaluwarsa. Silakan ketik /login untuk masuk kembali."
+                elif reason == "revoked":
+                    denied_msg = "🔒 Sesi admin Anda telah dicabut karena akun tidak lagi aktif sebagai admin."
+                else:
+                    denied_msg = "🔒 Akses ditolak. Perintah ini khusus administrator terautentikasi. Ketik /login untuk masuk."
+                return (
+                    await self._finalize(
+                        state=state,
+                        output=denied_msg,
+                        intent="WA_ADMIN_DENIED",
+                        detected_lang="id",
+                        is_voice_note=False,
+                        transcribed_text=None,
+                        deliver_via_whatsapp=deliver_via_whatsapp,
+                    ),
+                    None,
+                )
+            if cmd == "/upload":
+                admin_out = self.admin_service.format_upload_guide(admin_sess)
+                admin_intent = "WA_ADMIN_UPLOAD_GUIDE"
+            elif cmd == "/documents":
+                admin_out = await self.admin_service.format_documents_list()
+                admin_intent = "WA_ADMIN_DOCUMENTS"
+            else:
+                admin_out = await self.admin_service.format_processing_status()
+                admin_intent = "WA_ADMIN_STATUS"
+            return (
+                await self._finalize(
+                    state=state,
+                    output=admin_out,
+                    intent=admin_intent,
+                    detected_lang="id",
+                    is_voice_note=False,
+                    transcribed_text=None,
                     deliver_via_whatsapp=deliver_via_whatsapp,
                 ),
                 None,
@@ -965,18 +1221,26 @@ class WhatsAppProcessor:
                 None,
             )
 
-        if cmd == "/batal":
-            cleared = await self.report_service.clear_draft(state.session_id)
-            out = (
-                "Baik, pengisian laporan dibatalkan. Anda dapat mengetik /laporan kapan saja jika ingin melapor kembali."
-                if cleared
-                else "Tidak ada pengisian laporan yang sedang berlangsung saat ini."
-            )
+        if cmd in {"/batal", "/cancel"}:
+            cleared_login = await self.admin_service.cancel_pending_login(state.phone_number)
+            cleared_report = await self.report_service.clear_draft(state.session_id)
+            if cleared_login and cleared_report:
+                out = "Baik, proses autentikasi admin dan pengisian laporan dibatalkan."
+                cancel_intent = "CMD_CANCELLED"
+            elif cleared_login:
+                out = "Baik, proses autentikasi admin (/login) dibatalkan."
+                cancel_intent = "WA_ADMIN_LOGIN_CANCELLED"
+            elif cleared_report:
+                out = "Baik, pengisian laporan dibatalkan. Anda dapat mengetik /laporan kapan saja jika ingin melapor kembali."
+                cancel_intent = "REPORT_CANCELLED"
+            else:
+                out = "Tidak ada proses interaktif yang sedang berlangsung saat ini."
+                cancel_intent = "CMD_CANCEL_EMPTY"
             return (
                 await self._finalize(
                     state=state,
                     output=await _loc_cmd(out),
-                    intent="REPORT_CANCELLED" if cleared else "CMD_CANCEL_EMPTY",
+                    intent=cancel_intent,
                     detected_lang=active_cmd_lang,
                     is_voice_note=is_voice_note,
                     transcribed_text=transcribed_text,

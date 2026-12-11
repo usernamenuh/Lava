@@ -9,6 +9,7 @@ import { NavLink, useLocation, useOutlet } from "react-router-dom";
 import {
   Activity,
   Bell,
+  BookOpenText,
   ChartNoAxesCombined,
   ChevronsLeft,
   ClipboardList,
@@ -29,6 +30,7 @@ const navigation = [
   { path: "/locations", label: "Lokasi pengguna", icon: MapPin },
   { path: "/notifications", label: "Pusat notifikasi", icon: Bell },
   { path: "/ai-monitoring", label: "Performa AI", icon: ChartNoAxesCombined },
+  { path: "/knowledge-base", label: "Knowledge Base", icon: BookOpenText },
   { path: "/reports", label: "Laporan", icon: ClipboardList },
 ];
 

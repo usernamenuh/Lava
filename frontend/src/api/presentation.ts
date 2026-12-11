@@ -150,3 +150,114 @@ export function deliveryByDay(items: Alert[]) {
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([, entry]) => entry);
 }
+
+const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function wibDayKey(date: Date): string {
+  return new Date(date.valueOf() + WIB_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+function wibDayLabel(key: string): string {
+  const [y, m, d] = key.split("-").map(Number);
+  const utcNoon = new Date(Date.UTC(y, m - 1, d, 5, 0, 0));
+  return new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta",
+    day: "numeric",
+    month: "short",
+  }).format(utcNoon);
+}
+
+export type DailyDeliveryActivity = {
+  day: string;
+  alerts: number;
+  sent: number;
+  failed: number;
+};
+
+/**
+ * Build a continuous multi-day (WIB) time-series of real (non-simulation)
+ * detected alerts and WhatsApp gateway delivery attempts.
+ * Always spans at least `windowDays` trailing days (default 7) so the chart
+ * renders previous days alongside today instead of a single wide bar.
+ */
+export function deliveryActivityByDay(
+  items: Alert[],
+  windowDays = 7,
+  referenceDate: Date = new Date(),
+): DailyDeliveryActivity[] {
+  const buckets = new Map<
+    string,
+    { alerts: number; sent: number; failed: number }
+  >();
+  let hasAnyActivity = false;
+
+  const ensure = (key: string) => {
+    const existing = buckets.get(key);
+    if (existing) return existing;
+    const fresh = { alerts: 0, sent: 0, failed: 0 };
+    buckets.set(key, fresh);
+    return fresh;
+  };
+
+  for (const alert of items) {
+    if (alert.is_simulation !== false) continue;
+
+    if (alert.created_at) {
+      const createdDate = parseServerTime(alert.created_at);
+      if (isValid(createdDate)) {
+        ensure(wibDayKey(createdDate)).alerts += 1;
+        hasAnyActivity = true;
+      }
+    }
+
+    for (const delivery of alert.deliveries ?? []) {
+      if (
+        (delivery.status !== "sent" && delivery.status !== "failed") ||
+        !delivery.sent_at
+      )
+        continue;
+      const sentDate = parseServerTime(delivery.sent_at);
+      if (!isValid(sentDate)) continue;
+      ensure(wibDayKey(sentDate))[delivery.status] += 1;
+      hasAnyActivity = true;
+    }
+  }
+
+  if (!hasAnyActivity) return [];
+
+  const todayKey = wibDayKey(referenceDate);
+  const existingKeys = [...buckets.keys()].sort();
+  const maxKey =
+    existingKeys.length && existingKeys[existingKeys.length - 1] > todayKey
+      ? existingKeys[existingKeys.length - 1]
+      : todayKey;
+
+  const [maxY, maxM, maxD] = maxKey.split("-").map(Number);
+  const endUtc = Date.UTC(maxY, maxM - 1, maxD);
+  const windowStartUtc = endUtc - (Math.max(1, windowDays) - 1) * DAY_MS;
+
+  let startUtc = windowStartUtc;
+  if (existingKeys.length) {
+    const [minY, minM, minD] = existingKeys[0].split("-").map(Number);
+    const earliestUtc = Date.UTC(minY, minM - 1, minD);
+    // Include earlier data up to 14 days back if present in the fetched window
+    const maxSpanStart = endUtc - 13 * DAY_MS;
+    if (earliestUtc < startUtc) {
+      startUtc = Math.max(earliestUtc, maxSpanStart);
+    }
+  }
+
+  const series: DailyDeliveryActivity[] = [];
+  for (let ts = startUtc; ts <= endUtc; ts += DAY_MS) {
+    const key = new Date(ts).toISOString().slice(0, 10);
+    const row = buckets.get(key) ?? { alerts: 0, sent: 0, failed: 0 };
+    series.push({
+      day: wibDayLabel(key),
+      alerts: row.alerts,
+      sent: row.sent,
+      failed: row.failed,
+    });
+  }
+  return series;
+}

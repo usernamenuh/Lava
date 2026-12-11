@@ -20,6 +20,7 @@
   --glass-blur: 22px;
   --glass-saturation: 125%;
   --glass-radius: 21px;
+  --chart-alerts: #b4b0a8;
   --chart-sent: #29272a;
   --chart-failed: #c9231b;
   --mono: "JetBrains Mono Variable", ui-monospace, monospace;
@@ -899,7 +900,13 @@ dl {
   border-radius: 2px;
   background: var(--chart-sent);
 }
-.chart-legend span + span::before {
+.chart-legend span.legend-alerts::before {
+  background: var(--chart-alerts);
+}
+.chart-legend span.legend-sent::before {
+  background: var(--chart-sent);
+}
+.chart-legend span.legend-failed::before {
   background: var(--chart-failed);
 }
 .level-grid {

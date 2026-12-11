@@ -16,6 +16,7 @@ from core.config import settings
 from core.security import create_access_token, hash_password, require_admin_jwt, require_admin_or_api_key, verify_password
 from db.session import get_db
 from models.admin_user import AdminUser
+from services.whatsapp_admin_service import WhatsAppAdminService
 
 router = APIRouter()
 
@@ -136,3 +137,50 @@ async def login_admin(req: LoginAdminRequest, request: Request, db: AsyncSession
 @router.get("/me")
 async def get_current_admin(current: dict = Depends(require_admin_or_api_key)):
     return {"status": "success", "user": current}
+
+
+class WhatsAppVerifyRequest(BaseModel):
+    token: str = Field(..., min_length=16, max_length=256)
+    password: str = Field(..., min_length=1, max_length=72)
+
+
+@router.get("/whatsapp-verify/{token}")
+async def inspect_whatsapp_verify_token(token: str, db: AsyncSession = Depends(get_db)):
+    """Check one-time WhatsApp admin verification link validity without consuming it."""
+    svc = WhatsAppAdminService(db)
+    info = await svc.inspect_auth_token(token)
+    if not info.get("valid"):
+        status_code = 410 if info.get("reason") in ("used", "expired") else 404
+        raise HTTPException(status_code=status_code, detail=info.get("message") or "Tautan tidak valid.")
+    return {"status": "success", **info}
+
+
+@router.post("/whatsapp-verify")
+async def complete_whatsapp_verify(
+    req: WhatsAppVerifyRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+):
+    """Verify admin password securely over HTTPS for a one-time WhatsApp /login link."""
+    svc = WhatsAppAdminService(db)
+    info = await svc.inspect_auth_token(req.token)
+    if not info.get("valid"):
+        status_code = 410 if info.get("reason") in ("used", "expired") else 404
+        raise HTTPException(status_code=status_code, detail=info.get("message") or "Tautan tidak valid.")
+
+    rate_key = _login_rate_key(request, str(info.get("email") or "wa-verify"))
+    _check_login_rate_limit(rate_key)
+
+    result = await svc.complete_auth_token(
+        raw_token=req.token,
+        password=req.password,
+        notify_whatsapp=True,
+    )
+    if not result.get("ok"):
+        _record_login_failure(rate_key)
+        raise HTTPException(
+            status_code=int(result.get("status_code") or 401),
+            detail=result.get("detail") or "Verifikasi gagal.",
+        )
+    _clear_login_failures(rate_key)
+    return {"status": "success", **result}

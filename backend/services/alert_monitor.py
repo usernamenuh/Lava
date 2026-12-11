@@ -14,7 +14,7 @@ import html
 import logging
 import re
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Optional
 
 from sqlalchemy import select
@@ -90,11 +90,8 @@ def format_alert_message(
     if alert.recommendation:
         lines.append(f"\nRekomendasi Keselamatan:\n{alert.recommendation}")
 
-    ts_label = (
-        alert.created_at.strftime("%Y-%m-%d %H:%M UTC")
-        if getattr(alert, "created_at", None)
-        else datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
-    )
+    ts_utc = getattr(alert, "created_at", None) or datetime.utcnow()
+    ts_label = (ts_utc + timedelta(hours=7)).strftime("%Y-%m-%d %H:%M WIB")
     lines.append(
         f"\nSumber: MAGMA Indonesia, PVMBG ({alert.source}) | Waktu pembaruan: {ts_label}\n"
         "Catatan: LAVA adalah asisten informasi pendukung, bukan kanal peringatan resmi PVMBG."

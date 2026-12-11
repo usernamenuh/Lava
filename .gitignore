@@ -13,11 +13,13 @@ venv/
 .pytest_cache/
 *.egg-info/
 
-# Local SQLite / cache / logs
+# Local SQLite / cache / logs / runtime uploads
 *.db
 *.sqlite3
 volcano_cache.json
 *.log
+backend/storage/
+storage/
 
 # IDE & OS
 .vscode/

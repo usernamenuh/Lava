@@ -28,6 +28,11 @@ class WhatsAppAnalyzeRequest(BaseModel):
     location_name: Optional[str] = Field(default=None, max_length=255)
     audio_base64: Optional[str] = Field(default=None, max_length=14_500_000)
     audio_mimetype: Optional[str] = Field(default=None, max_length=100)
+    document_base64: Optional[str] = Field(default=None, max_length=15_000_000)
+    document_filename: Optional[str] = Field(default=None, max_length=255)
+    document_mimetype: Optional[str] = Field(default=None, max_length=120)
+    message_id: Optional[str] = Field(default=None, max_length=128)
+    process_document_inline: bool = True
     model: Optional[str] = Field(default=None, max_length=120)
     deliver_via_whatsapp: bool = False
 
@@ -74,6 +79,11 @@ async def analyze_whatsapp_message(
         location_name=req.location_name,
         audio_base64=req.audio_base64,
         audio_mimetype=req.audio_mimetype,
+        document_base64=req.document_base64,
+        document_filename=req.document_filename,
+        document_mimetype=req.document_mimetype,
+        message_id=req.message_id,
+        process_document_inline=req.process_document_inline,
         model=req.model,
         deliver_via_whatsapp=req.deliver_via_whatsapp,
     )

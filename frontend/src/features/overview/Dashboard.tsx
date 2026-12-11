@@ -17,7 +17,7 @@ import { queries } from "../../api/queries";
 import {
   alertTitle,
   alertType,
-  deliveryByDay,
+  deliveryActivityByDay,
   deliveryTotals,
   gatewayState,
   magmaState,
@@ -119,14 +119,14 @@ export default function Dashboard() {
               icon={<CircleCheck size={17} />}
               label="Berhasil ke gateway"
               value={number(totals?.sent)}
-              hint="30 peringatan terakhir"
+              hint="100 peringatan terakhir"
               accent="good"
             />
             <MetricCard
               icon={<CircleX size={17} />}
               label="Pengiriman gagal"
               value={number(totals?.failed)}
-              hint="30 peringatan terakhir"
+              hint="100 peringatan terakhir"
               accent="bad"
             />
           </div>
@@ -136,11 +136,11 @@ export default function Dashboard() {
       <div className="dash-columns">
         <Panel
           title="Aktivitas pengiriman"
-          description="Upaya nyata dari 30 peringatan terakhir · WIB"
+          description="Peringatan nyata & upaya kirim 7 hari terakhir · WIB"
         >
           <QueryBoundary query={alerts}>
             {({ items }) => {
-              const data = deliveryByDay(items);
+              const data = deliveryActivityByDay(items, 7);
               return data.length ? (
                 <Suspense fallback={<Skeleton label="Memuat grafik" />}>
                   <DeliveryChart data={data} />

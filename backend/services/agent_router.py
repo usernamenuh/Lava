@@ -1,9 +1,10 @@
 """Tool-based Disaster QA Agent Router for LAVA (PVMBG / MAGMA Indonesia).
 
-Cleaned and adapted from MAGMA AI staging:
-- 100% focused on real-time MAGMA API geological hazards (volcanoes, earthquakes,
-  tsunami, ground movement/landslides, personal geolocation safety, official PVMBG guidance).
-- Zero PDF Knowledge Base / vector DB dependencies.
+Combines:
+- Real-time MAGMA API geological hazards (volcanoes, earthquakes, tsunami, ground movement,
+  personal geolocation safety, official PVMBG guidance) — ALWAYS prioritized for live status.
+- Admin-curated RAG Knowledge Base (procedures, evacuation guides, SOPs) with strict
+  prompt-injection defense and source/page attribution.
 - Multi-turn entity continuity & anaphora resolution.
 """
 
@@ -45,6 +46,7 @@ from services.magma_client import (
     load_volcano_cache,
     resolve_api_url,
 )
+from services.rag_retrieval import RagRetrievalService
 from utils.extraction import (
     STOPWORDS,
     check_if_mount_level,
@@ -1831,6 +1833,24 @@ def _build_prediction_disclaimer_response(
     }
 
 
+_COMBINED_KB_GUIDANCE_RE = re.compile(
+    r"\b(evakuasi|mitigasi|panduan|prosedur|sop|langkah|keselamatan|penanganan|persiapan|"
+    r"tas\s+siaga|titik\s+kumpul|jalur\s+evakuasi|dokumen|pedoman|buku\s+saku|apa\s+yang\s+harus)\b",
+    re.IGNORECASE,
+)
+
+
+def _maybe_attach_kb_appendix(query: str, res: Dict[str, Any]) -> Dict[str, Any]:
+    """Attach grounded Knowledge Base guidance appendix to a live MAGMA response when both are requested."""
+    if not _COMBINED_KB_GUIDANCE_RE.search(query or ""):
+        return res
+    appendix = RagRetrievalService.build_supporting_kb_appendix(query)
+    if appendix:
+        res["output"] = f"{str(res.get('output') or '').rstrip()}{appendix}"
+        res["rag_combined"] = True
+    return res
+
+
 class AgentRouter:
     """Central LAVA disaster routing engine (Deterministic Precision + Pydantic LLM Intent Fallback)."""
 
@@ -1972,7 +1992,7 @@ class AgentRouter:
         # 3. Earthquake & Tsunami (including regional Indonesian earthquake terms)
         volcanic_seismic = bool(quick_code and re.search(r"\b(vulkanik|vulkanis|kegempaan|gempa\s+gunung)\b", text_lower))
         if not volcanic_seismic and re.search(r"\b(gempa|gempabumi|tsunami|seismik|lindhu|lindu|lini|linuh|gampo|geumpa)\b", text_lower):
-            if re.search(r"\b(mitigasi|panduan|keselamatan|langkah|antisipasi|tindakan|apa yang harus dilakukan)\b", text_lower):
+            if re.search(r"\b(mitigasi|panduan|keselamatan|langkah|antisipasi|tindakan|apa yang harus dilakukan|evakuasi|prosedur|sop)\b", text_lower) and not re.search(r"\b(terbaru|hari\s+ini|terkini|magnitudo|di\s+[a-z]+)\b", text_lower):
                 res = EarthquakeMitigationTool.execute()
             else:
                 res = EarthquakeTool.execute(query, geo_location)
@@ -2098,7 +2118,7 @@ class AgentRouter:
             res["date"] = datetime.utcnow().isoformat()
             return res
 
-        # 10. Specific Volcano Status / Recommendations
+        # 10. Specific Volcano Status / Recommendations (100% focused on live MAGMA API)
         if volcano_code:
             res = VolcanoStatusTool.execute(volcano_code, volcano_resp, user_input=query)
             res["entity"] = volcano_name
@@ -2234,11 +2254,94 @@ class AgentRouter:
                 "1. Status aktivitas gunung api Indonesia & rekomendasi PVMBG\n"
                 "2. Laporan gempa bumi, tsunami, dan gerakan tanah (longsor) terkini\n"
                 "3. Cek potensi bahaya dari Share Location & peringatan kebencanaan otomatis berbasis lokasi\n"
-                "4. Panduan mitigasi & keselamatan bencana geologi\n\n"
+                "4. Panduan mitigasi & keselamatan bencana geologi\n"
+                "5. Tanya isi dokumen Knowledge Base melalui perintah /doc <pertanyaan>\n\n"
                 "Ketik /help untuk melihat daftar perintah LAVA."
             ),
             "api_call": None,
             "response": None,
             "intent": "OUT_OF_SCOPE",
+            "date": datetime.utcnow().isoformat(),
+        }
+
+    @staticmethod
+    def route_document_query(
+        user_input: str,
+        geo_location: Optional[Tuple[float, float]] = None,
+        history: str = "",
+        location_name: Optional[str] = None,
+        model: Optional[str] = None,
+        preserved_volcano_codes: Optional[List[str]] = None,
+    ) -> Dict[str, Any]:
+        """Dedicated Knowledge Base (RAG) query router triggered exclusively via `/doc <pertanyaan>`.
+
+        Design guarantees:
+        - Keeps main chat 100% focused on live MAGMA API.
+        - Still protects official PVMBG status priority: if a `/doc` query asks for live volcano status,
+          MAGMA API is ALWAYS consulted first and documents can never override official status.
+        - Supports combined MAGMA + Knowledge Base answers when both live status and document guidance are requested.
+        - Never hallucinates when no relevant document chunk exists (`RAG_NO_SOURCE`).
+        """
+        normalization = normalize_indonesian_query(user_input)
+        query = normalization.normalized or user_input
+        text_lower = query.lower().strip()
+
+        # 1. Safety guardrails still apply inside /doc
+        if _FAKE_WARNING_CREATION_RE.search(query) or _IMPERSONATION_RE.search(query):
+            volcano_resp = get_mount_code() or load_volcano_cache() or []
+            return _build_safety_refusal_response(query, volcano_resp, preserved_volcano_codes)
+
+        if _PREDICTION_EXPLICIT_RE.search(query) and not _PAST_EVENT_CUE_RE.search(query):
+            volcano_resp = get_mount_code() or load_volcano_cache() or []
+            return _build_prediction_disclaimer_response(query, volcano_resp, preserved_volcano_codes)
+
+        # 2. MAGMA-first conflict protection if user asks about a specific volcano's live status inside /doc
+        volcano_resp = get_mount_code() or load_volcano_cache() or []
+        explicit_codes = (list(preserved_volcano_codes) if preserved_volcano_codes else None) or detect_volcano_codes(query, volcano_resp)
+        volcano_code = explicit_codes[0] if explicit_codes else None
+        volcano_name = None
+        if volcano_code and volcano_resp:
+            mv = next((v for v in volcano_resp if (v.get("ga_code") or "").upper() == volcano_code.upper()), None)
+            if mv:
+                volcano_name = mv.get("ga_nama_gapi")
+            else:
+                volcano_code = None
+
+        asks_live_status = bool(
+            volcano_code
+            and re.search(
+                r"\b(status|aktivitas|aktifitas|kondisi|level|waspada|siaga|awas|normal|aman|bahaya|rekomendasi|sekarang|saat\s+ini|terkini)\b",
+                text_lower,
+            )
+        )
+        if asks_live_status and volcano_code:
+            res = VolcanoStatusTool.execute(volcano_code, volcano_resp, user_input=query)
+            res["entity"] = volcano_name
+            res = _maybe_attach_kb_appendix(query, res)
+            if res.get("rag_combined"):
+                res["intent"] = "RAG_COMBINED_MAGMA"
+            res["date"] = datetime.utcnow().isoformat()
+            return res
+
+        # 3. Direct Knowledge Base (RAG) retrieval with citations & prompt-injection defense
+        kb_answer = RagRetrievalService.answer_from_knowledge_base(query, history=history, model=model)
+        if kb_answer:
+            kb_answer["date"] = datetime.utcnow().isoformat()
+            return kb_answer
+
+        # 4. Honest refusal when no relevant document exists in Knowledge Base
+        return {
+            "status": "success",
+            "output": (
+                "Maaf, belum ditemukan informasi yang relevan pada dokumen Knowledge Base LAVA untuk pertanyaan tersebut.\n\n"
+                "Saran:\n"
+                "- Ketik /doc (tanpa pertanyaan) untuk melihat daftar dokumen Knowledge Base yang tersedia.\n"
+                "- Gunakan kata kunci yang lebih spesifik dengan format: /doc <pertanyaan>\n"
+                "- Untuk menanyakan status gunung api, gempa bumi, tsunami, atau gerakan tanah resmi MAGMA Indonesia, "
+                "kirim pertanyaan langsung tanpa awalan /doc."
+            ),
+            "api_call": "knowledge_base:rag",
+            "response": {"citations": [], "retrieved_chunks": 0},
+            "intent": "RAG_NO_SOURCE",
             "date": datetime.utcnow().isoformat(),
         }

@@ -381,6 +381,145 @@ export const deleteCitizenReportSchema = z.object({
   deleted_id: z.string(),
 });
 
+export const ragPageDimensionSchema = z.object({
+  page: z.number().int().positive(),
+  width: z.number().positive(),
+  height: z.number().positive(),
+  char_count: count,
+  image_count: count,
+  has_text: z.boolean(),
+});
+
+export const ragBBoxSchema = z.object({
+  page: z.number().int().positive(),
+  x0: z.number(),
+  y0: z.number(),
+  x1: z.number(),
+  y1: z.number(),
+});
+
+export const ragDocumentSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  original_filename: z.string(),
+  file_type: z.string(),
+  mime_type: z.string(),
+  file_size_bytes: count,
+  content_hash: z.string(),
+  upload_source: z.string(),
+  uploaded_by: z.string(),
+  uploaded_by_admin_id: text,
+  whatsapp_phone_masked: text,
+  processing_status: z.enum([
+    "Pending",
+    "Validating",
+    "Processing",
+    "Completed",
+    "Failed",
+  ]),
+  validation_code: text,
+  error_detail: text,
+  is_active: z.boolean(),
+  total_pages: count,
+  pages_with_text: count,
+  total_images: count,
+  total_words: count,
+  total_characters: count,
+  total_chunks: count,
+  stored_chunks: count,
+  stored_embeddings: count,
+  embedding_model: text,
+  page_dimensions: z.array(ragPageDimensionSchema).default([]),
+  has_stored_file: z.boolean().default(false),
+  extracted_text_preview: text,
+  uploaded_at: text,
+  processing_started_at: text,
+  processing_completed_at: text,
+  updated_at: text,
+});
+
+export const ragChunkSchema = z.object({
+  id: z.string(),
+  document_id: z.string(),
+  chunk_index: z.number().int().nonnegative(),
+  page_number: z.number().int().positive(),
+  char_start: count,
+  char_end: count,
+  char_count: count,
+  word_count: count,
+  content: z.string(),
+  bboxes: z.array(ragBBoxSchema).default([]),
+  embedding_dim: count,
+  embedding_model: text,
+  storage_status: z.string(),
+  created_at: text,
+});
+
+export const ragJobSchema = z.object({
+  id: z.string(),
+  status: z.string(),
+  attempts: count,
+  max_attempts: count,
+  error_message: text,
+  created_at: text,
+  started_at: text,
+  completed_at: text,
+});
+
+export const ragDocumentsListSchema = z.object({
+  counts: z.object({
+    total: count,
+    active: count,
+    completed: count,
+    processing: count,
+    failed: count,
+    stored_chunks: count,
+    stored_embeddings: count,
+  }),
+  items: z.array(ragDocumentSchema),
+});
+
+export const ragDocumentDetailSchema = z.object({
+  status: z.string(),
+  document: ragDocumentSchema,
+  chunks: z.array(ragChunkSchema),
+  jobs: z.array(ragJobSchema).default([]),
+});
+
+export const ragUploadResponseSchema = z.object({
+  status: z.string(),
+  message: z.string(),
+  item: ragDocumentSchema,
+});
+
+export const ragToggleResponseSchema = z.object({
+  status: z.string(),
+  item: ragDocumentSchema,
+});
+
+export const ragDeleteResponseSchema = z.object({
+  status: z.string(),
+  deleted_id: z.string(),
+});
+
+export const waVerifyInspectSchema = z.object({
+  status: z.string(),
+  valid: z.boolean(),
+  email: z.string(),
+  phone_masked: z.string(),
+  expires_at: z.string(),
+});
+
+export const waVerifyCompleteSchema = z.object({
+  status: z.string(),
+  ok: z.boolean(),
+  session_id: z.string(),
+  admin_name: z.string(),
+  admin_email: z.string(),
+  phone_masked: z.string(),
+  expires_at: z.string(),
+});
+
 export type Admin = z.infer<typeof adminSchema>;
 export type Overview = z.infer<typeof overviewSchema>;
 export type Volcano = z.infer<typeof volcanoSchema>;
@@ -404,3 +543,10 @@ export type CitizenReports = z.infer<typeof citizenReportsSchema>;
 export type UpdateCitizenReportResponse = z.infer<
   typeof updateCitizenReportResponseSchema
 >;
+export type RagDocument = z.infer<typeof ragDocumentSchema>;
+export type RagChunk = z.infer<typeof ragChunkSchema>;
+export type RagBBox = z.infer<typeof ragBBoxSchema>;
+export type RagDocumentsList = z.infer<typeof ragDocumentsListSchema>;
+export type RagDocumentDetail = z.infer<typeof ragDocumentDetailSchema>;
+export type WaVerifyInspect = z.infer<typeof waVerifyInspectSchema>;
+export type WaVerifyComplete = z.infer<typeof waVerifyCompleteSchema>;

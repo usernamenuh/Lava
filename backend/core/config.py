@@ -79,6 +79,20 @@ class Settings:
     AUTO_VOICE_REPLY_ON_AUDIO: bool = _as_bool(os.getenv("AUTO_VOICE_REPLY_ON_AUDIO"), True)
     MAX_AUDIO_UPLOAD_BYTES: int = int(os.getenv("MAX_AUDIO_UPLOAD_BYTES", str(10 * 1024 * 1024)))
 
+    # RAG Knowledge Base & WhatsApp Admin Auth
+    RAG_STORAGE_DIR: str = os.getenv("RAG_STORAGE_DIR", "./storage/rag_documents").strip()
+    MAX_DOCUMENT_UPLOAD_BYTES: int = int(os.getenv("MAX_DOCUMENT_UPLOAD_BYTES", str(10 * 1024 * 1024)))
+    RAG_CHUNK_SIZE_CHARS: int = int(os.getenv("RAG_CHUNK_SIZE_CHARS", "900"))
+    RAG_CHUNK_OVERLAP_CHARS: int = int(os.getenv("RAG_CHUNK_OVERLAP_CHARS", "150"))
+    RAG_TOP_K: int = int(os.getenv("RAG_TOP_K", "4"))
+    RAG_MIN_SCORE: float = float(os.getenv("RAG_MIN_SCORE", "0.24"))
+    RAG_EMBEDDING_PROVIDER: str = os.getenv("RAG_EMBEDDING_PROVIDER", "local").strip().lower()
+    RAG_EMBEDDING_MODEL: str = os.getenv("RAG_EMBEDDING_MODEL", "lava-multilingual-hash-384").strip()
+    RAG_JOB_TIMEOUT_SECONDS: int = int(os.getenv("RAG_JOB_TIMEOUT_SECONDS", "120"))
+    PUBLIC_DASHBOARD_URL: str = os.getenv("PUBLIC_DASHBOARD_URL", "http://127.0.0.1:5175").strip().rstrip("/")
+    WHATSAPP_AUTH_LINK_TTL_MINUTES: int = int(os.getenv("WHATSAPP_AUTH_LINK_TTL_MINUTES", "10"))
+    WHATSAPP_ADMIN_SESSION_MINUTES: int = int(os.getenv("WHATSAPP_ADMIN_SESSION_MINUTES", "480"))
+
     # Proactive Location-Based Alert Monitor
     ALERT_MONITOR_ENABLED: bool = _as_bool(os.getenv("ALERT_MONITOR_ENABLED"), True)
     ALERT_POLL_INTERVAL_SECONDS: int = int(os.getenv("ALERT_POLL_INTERVAL_SECONDS", "120"))

@@ -35,6 +35,9 @@ services:
       EVOLUTION_INSTANCE: ${EVOLUTION_INSTANCE:-lava-assistant}
       WEBHOOK_CALLBACK_URL: http://lava-backend:8000/api/v1/webhook/evolution
       REGIONAL_DEEP_TRANSLATOR_FALLBACK: "true"
+      RAG_STORAGE_DIR: /app/storage/rag_documents
+    volumes:
+      - lava-rag-storage:/app/storage/rag_documents
     depends_on:
       lava-db:
         condition: service_healthy
@@ -144,6 +147,7 @@ services:
 
 volumes:
   lava-postgres-data:
+  lava-rag-storage:
   lava-evolution-postgres-data:
   lava-evolution-redis-data:
   lava-evolution-instances:

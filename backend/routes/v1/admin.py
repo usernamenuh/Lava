@@ -12,7 +12,8 @@ import uuid
 from datetime import datetime
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,8 +22,12 @@ from core.security import require_admin_or_api_key
 from db.session import get_db
 from models.citizen_report import CitizenReport
 from models.disaster_alert import AlertDelivery, DisasterAlert
+from models.rag_document import RagChunk, RagDocument
 from models.user_location import UserLocation
+from models.whatsapp_admin import AdminAuditLog
 from models.whatsapp_session import WhatsAppSession
+from services.rag_parser import DocumentValidationError
+from services.rag_pipeline import RagPipelineService, get_storage_dir, serialize_document
 from services.ai_config_service import (
     SUPPORTED_PROVIDERS,
     get_ai_providers_dashboard,
@@ -302,7 +307,7 @@ async def delete_subscriber(subscriber_id: str, db: AsyncSession = Depends(get_d
 
 
 @router.get("/alerts")
-async def list_alerts(limit: int = Query(default=30, ge=1, le=200), db: AsyncSession = Depends(get_db)):
+async def list_alerts(limit: int = Query(default=100, ge=1, le=200), db: AsyncSession = Depends(get_db)):
     alerts = (
         await db.execute(select(DisasterAlert).order_by(desc(DisasterAlert.created_at)).limit(limit))
     ).scalars().all()
@@ -560,3 +565,196 @@ async def delete_citizen_report(report_id: str, db: AsyncSession = Depends(get_d
     if not deleted:
         raise HTTPException(status_code=404, detail="Pengaduan masyarakat tidak ditemukan.")
     return {"status": "success", "deleted_id": report_id}
+
+
+# =============================================================================
+# RAG Knowledge Base Management (Authenticated Admin Only)
+# =============================================================================
+
+
+class ToggleDocumentRequest(BaseModel):
+    is_active: bool
+
+
+@router.get("/documents")
+async def list_rag_documents(
+    limit: int = Query(default=100, ge=1, le=200),
+    db: AsyncSession = Depends(get_db),
+):
+    """List all Knowledge Base documents with extraction, chunk, and embedding counts."""
+    service = RagPipelineService(db)
+    return await service.list_documents(limit=limit)
+
+
+@router.post("/documents/upload", status_code=201)
+async def upload_rag_document(
+    file: UploadFile = File(...),
+    title: Optional[str] = Form(default=None, max_length=255),
+    actor: dict = Depends(require_admin_or_api_key),
+    db: AsyncSession = Depends(get_db),
+):
+    """Upload, validate by content, chunk, embed, and store a Knowledge Base document."""
+    filename = file.filename or "dokumen.pdf"
+    content_bytes = await file.read()
+    service = RagPipelineService(db)
+    try:
+        doc, message = await service.ingest_document_sync(
+            filename=filename,
+            content_bytes=content_bytes,
+            mimetype=file.content_type,
+            title=title,
+            upload_source="web",
+            uploaded_by=actor.get("email") or actor.get("type") or "admin",
+            uploaded_by_admin_id=actor.get("id"),
+        )
+    except DocumentValidationError as exc:
+        raise HTTPException(
+            status_code=exc.http_status,
+            detail={"code": exc.code, "message": exc.message},
+        )
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=500,
+            detail={"code": "processing_error", "message": str(exc)},
+        )
+    return {
+        "status": "success",
+        "message": message,
+        "item": serialize_document(doc),
+    }
+
+
+@router.get("/documents/{doc_id}")
+async def get_rag_document_detail(
+    doc_id: str,
+    db: AsyncSession = Depends(get_db),
+):
+    """Fetch full document metadata, extracted text preview, stored chunks with bboxes, and job history."""
+    service = RagPipelineService(db)
+    detail = await service.get_document_detail(doc_id)
+    if not detail:
+        raise HTTPException(status_code=404, detail="Dokumen Knowledge Base tidak ditemukan.")
+    return {"status": "success", **detail}
+
+
+@router.get("/documents/{doc_id}/file")
+async def download_rag_document_file(
+    doc_id: str,
+    db: AsyncSession = Depends(get_db),
+):
+    """Stream the original uploaded file for authenticated in-browser preview."""
+    doc = await db.get(RagDocument, doc_id)
+    if not doc or not doc.stored_filename:
+        raise HTTPException(status_code=404, detail="Berkas asli dokumen tidak tersedia.")
+    file_path = get_storage_dir() / doc.stored_filename
+    if not file_path.exists() or not file_path.is_file():
+        raise HTTPException(status_code=404, detail="Berkas fisik dokumen tidak ditemukan.")
+    return FileResponse(
+        path=str(file_path),
+        media_type=doc.mime_type or "application/octet-stream",
+        headers={
+            "Content-Disposition": f'inline; filename="{doc.original_filename}"',
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@router.post("/documents/{doc_id}/reprocess")
+async def reprocess_rag_document(
+    doc_id: str,
+    actor: dict = Depends(require_admin_or_api_key),
+    db: AsyncSession = Depends(get_db),
+):
+    """Re-run extraction, chunking, and embedding generation atomically for an existing document."""
+    service = RagPipelineService(db)
+    try:
+        doc, message = await service.reprocess_document(
+            doc_id,
+            actor_email=actor.get("email") or actor.get("type") or "admin",
+            actor_id=actor.get("id"),
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except DocumentValidationError as exc:
+        raise HTTPException(
+            status_code=exc.http_status,
+            detail={"code": exc.code, "message": exc.message},
+        )
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=500,
+            detail={"code": "processing_error", "message": str(exc)},
+        )
+    return {"status": "success", "message": message, "item": serialize_document(doc)}
+
+
+@router.put("/documents/{doc_id}/toggle")
+async def toggle_rag_document(
+    doc_id: str,
+    req: ToggleDocumentRequest,
+    actor: dict = Depends(require_admin_or_api_key),
+    db: AsyncSession = Depends(get_db),
+):
+    """Activate or deactivate a completed document as an active Knowledge Base source."""
+    service = RagPipelineService(db)
+    try:
+        doc = await service.set_document_active(
+            doc_id,
+            req.is_active,
+            actor_email=actor.get("email") or actor.get("type") or "admin",
+            actor_id=actor.get("id"),
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    return {"status": "success", "item": serialize_document(doc)}
+
+
+@router.delete("/documents/{doc_id}")
+async def delete_rag_document(
+    doc_id: str,
+    actor: dict = Depends(require_admin_or_api_key),
+    db: AsyncSession = Depends(get_db),
+):
+    """Delete a document along with all associated chunks, embeddings, jobs, and stored file."""
+    service = RagPipelineService(db)
+    deleted = await service.delete_document(
+        doc_id,
+        actor_email=actor.get("email") or actor.get("type") or "admin",
+        actor_id=actor.get("id"),
+    )
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Dokumen Knowledge Base tidak ditemukan.")
+    return {"status": "success", "deleted_id": doc_id}
+
+
+@router.get("/audit-logs")
+async def list_admin_audit_logs(
+    limit: int = Query(default=50, ge=1, le=200),
+    db: AsyncSession = Depends(get_db),
+):
+    """Return recent security and Knowledge Base administration audit logs."""
+    rows = (
+        await db.execute(
+            select(AdminAuditLog).order_by(desc(AdminAuditLog.created_at)).limit(limit)
+        )
+    ).scalars().all()
+    return {
+        "total": len(rows),
+        "items": [
+            {
+                "id": r.id,
+                "actor_email": r.actor_email,
+                "channel": r.channel,
+                "phone_masked": r.phone_masked,
+                "action": r.action,
+                "target_id": r.target_id,
+                "status": r.status,
+                "detail": r.detail,
+                "created_at": r.created_at.isoformat() if r.created_at else None,
+            }
+            for r in rows
+        ],
+    }

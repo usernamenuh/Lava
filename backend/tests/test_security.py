@@ -364,6 +364,6 @@ def test_mandatory_pvmbg_attribution_and_non_official_disclaimer():
     )
     alert_text = format_alert_message(alert, distance_km=12.5, locality_name="Sleman")
     assert "MAGMA Indonesia, PVMBG" in alert_text
-    assert "2026-12-12 01:00 UTC" in alert_text
+    assert "2026-12-12 08:00 WIB" in alert_text
     assert "bukan kanal peringatan resmi PVMBG" in alert_text
     assert "[SIMULASI DEMO]" in alert_text

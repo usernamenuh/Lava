@@ -34,5 +34,6 @@ export const queries = {
   gateway: resource("gateway", api.gateway, 45_000),
   aiProviders: resource("ai-providers", api.aiProviders, 30_000),
   reports: resource("reports", api.reports, 20_000),
+  documents: resource("documents", api.documents, 15_000),
   health: resource("health", api.health, 45_000),
 };

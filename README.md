@@ -1,6 +1,6 @@
 # LAVA
 
-LAVA adalah asisten informasi kebencanaan geologi melalui WhatsApp. LAVA mengambil data dan rekomendasi resmi dari MAGMA Indonesia (PVMBG, Badan Geologi) untuk menjawab pertanyaan tentang gunung api, gempa bumi, tsunami, dan gerakan tanah. Dashboard admin menampilkan pemantauan bencana, lokasi terdaftar, riwayat peringatan, laporan warga, dan performa AI.
+LAVA adalah asisten informasi kebencanaan geologi melalui WhatsApp. LAVA mengambil data dan rekomendasi resmi dari MAGMA Indonesia (PVMBG, Badan Geologi) sekaligus memadukannya dengan **Knowledge Base (RAG)** dokumen resmi yang dikelola admin untuk menjawab pertanyaan tentang gunung api, gempa bumi, tsunami, gerakan tanah, serta prosedur evakuasi dan mitigasi. Dashboard admin menampilkan pemantauan bencana, lokasi terdaftar, riwayat peringatan, laporan warga, performa AI, dan pengelolaan Knowledge Base lengkap dengan pratinjau penanda teks merah (*bounding box*).
 
 ## Masalah yang diselesaikan
 
@@ -35,7 +35,16 @@ LAVA tidak memprediksi bencana. Untuk tindakan di lapangan, ikuti informasi dan 
 | Pesan suara | Warga merekam pertanyaan di WhatsApp. Untuk mendengar balasan atas pertanyaan teks juga, kirim `/voice`. | LAVA mengubah rekaman menjadi teks dan memprosesnya seperti pertanyaan tertulis. Dengan pengaturan bawaan, pengguna yang bertanya lewat suara menerima teks dan audio yang bisa diputar ulang. |
 | Lokasi dan peringatan otomatis | Warga membagikan lokasi di WhatsApp, lalu membalas `SETUJU` untuk mengaktifkan peringatan. | LAVA memeriksa pembaruan MAGMA secara berkala. Jika kejadian cocok dengan lokasi terdaftar, LAVA mengirim peringatan ke WhatsApp. Pengguna bisa memeriksa pendaftaran lewat `/lokasi` atau menghentikan peringatan lewat `/henti-peringatan`. |
 | Laporan warga | Pelapor mengetik `/laporan`, memilih kategori, mengisi lokasi dan keterangan, lalu mengonfirmasi pengiriman. | Laporan masuk ke dashboard untuk ditinjau admin. Pelapor dapat mengikuti perubahan status melalui `/laporan status`. |
-| Dashboard admin | Admin masuk ke dashboard web untuk memantau bencana, lokasi terdaftar, dan laporan yang masuk. | Di halaman **Laporan**, admin dapat memperbarui status dan memilih apakah pelapor perlu diberi kabar. Halaman **Notifikasi** menampilkan hasil pengiriman peringatan, sedangkan **Performa AI** menampilkan pemakaian dan waktu respons model. |
+| Knowledge Base (RAG) | Admin mengunggah dokumen panduan mitigasi/evakuasi (PDF digital, DOCX, TXT, MD; maks. 10 MB) melalui halaman **Knowledge Base** di dashboard admin. | Sistem memvalidasi isi dokumen (menolak dokumen kosong, hasil scan tanpa lapisan teks, hanya berisi gambar, rusak, terenkripsi, atau duplikat), mengekstrak teks beserta koordinat posisi, memecah chunk + menghasilkan vektor embedding, lalu menyimpannya ke PostgreSQL. Pada detail dokumen, pratinjau dokumen asli menampilkan **garis kotak merah** akurat pada teks yang tersimpan ke database. |
+| Admin WhatsApp & Unggah Dokumen | Admin mengetik `/login` di WhatsApp, memasukkan email terdaftar, lalu memverifikasi kata sandi pada tautan HTTPS sekali pakai (`/wa-verify`). | Setelah sesi aktif, admin dapat mengirim file dokumen langsung lewat chat WhatsApp, atau memakai `/upload`, `/documents`, `/status`, `/cancel`, `/logout`, dan `/help`. Dokumen diproses melalui pipeline RAG asinkron yang sama, otomatis tersinkron ke dashboard admin, dan melaporkan statistik aktual lewat notifikasi WhatsApp. |
+| Dashboard admin | Admin masuk ke dashboard web untuk memantau bencana, lokasi terdaftar, laporan warga, dan Knowledge Base. | Di halaman **Knowledge Base**, admin mengelola dokumen dan memverifikasi teks tersimpan lewat garis merah interaktif. Di halaman **Laporan**, admin memperbarui penanganan laporan warga. Halaman **Notifikasi** menampilkan pengiriman peringatan, sedangkan **Performa AI** menampilkan pemakaian dan latensi model. |
+
+### Arsitektur Knowledge Base (RAG) dan Pemisahan Jalur `/doc`
+
+Agar chatbot utama tetap fokus penuh pada data resmi MAGMA Indonesia, jalur pencarian dipisahkan secara tegas:
+- **Chat utama (tanpa `/doc`) — 100% Fokus MAGMA API:** Pertanyaan status gunung api, VAR, VEN, VONA, gempa, tsunami, dan gerakan tanah selalu dijawab langsung dari MAGMA API dan panduan resmi PVMBG tanpa tercampur isi dokumen unggahan.
+- **Perintah `/doc <pertanyaan>` (atau `/dokumen`) — Knowledge Base (RAG):** Menjawab pertanyaan seputar isi dokumen panduan mitigasi, SOP evakuasi, dan edukasi yang diunggah admin melalui pencarian hibrida (vektor embedding 384-dimensi + `BM25Okapi` + kecocokan leksikal), dilengkapi penyaringan *prompt injection*, sitasi nama dokumen beserta nomor halaman, serta dukungan bahasa daerah dan mode `/voice`. Mengirim `/doc` tanpa pertanyaan menampilkan daftar dokumen aktif yang tersedia.
+- **Prioritas MAGMA di dalam `/doc`:** Jika di dalam `/doc` pengguna juga menanyakan status gunung api terkini (atau terjadi konflik status dengan isi dokumen), LAVA tetap mengambil status resmi dari MAGMA API terlebih dahulu dan melampirkan panduan relevan dari Knowledge Base — dokumen **tidak pernah** menggantikan atau mengubah status resmi PVMBG.
 
 Untuk menelusuri perjalanan pesan dari WhatsApp ke MAGMA hingga balasan diterima, lihat diagram alur sistem di bawah ini.
 
@@ -83,6 +92,112 @@ Diagram ini menunjukkan hubungan antara pengguna WhatsApp, Evolution API, backen
 </details>
 
 Rincian teknis tersedia di [alur pemrosesan backend](backend/README.md#alur-pemrosesan).
+
+## Panduan penggunaan visual (User Guide)
+
+Panduan bergambar lengkap tersedia di [User Guide Markdown](docs/USER_GUIDE.md) dan [User Guide Google Docs](https://docs.google.com/document/d/1Rf3o6DkxIOxA4_0YzC_ypXyb4ASplJI0vabrWOcEAAA/edit). Klik judul di bawah untuk melihat tangkapan layar dan penjelasan singkat tiap halaman:
+
+<details>
+<summary>1. Panel Admin Web (11 tangkapan layar)</summary>
+
+#### 1.1. Masuk ke Panel Admin (`/login`)
+<img src="docs/Img/login%7Badmin%7D.png" alt="Halaman Login Admin LAVA" width="600" />
+
+Masukkan email dan kata sandi admin terdaftar lalu klik **Masuk ke workspace** (seluruh halaman admin dilindungi autentikasi dan batas percobaan login).
+
+#### 1.2. Ringkasan Operasional (`/dashboard`)
+<img src="docs/Img/RIngkasan%7Badmin%7D.png" alt="Halaman Ringkasan Operasional" width="560" />
+
+Menampilkan KPI operasional, grafik **Aktivitas pengiriman** 7 hari terakhir (WIB) untuk peringatan terdeteksi, pengiriman berhasil, dan gagal, serta status kesehatan backend, WhatsApp, dan MAGMA.
+
+#### 1.3. Monitoring Informasi Kebencanaan (`/monitoring`)
+<img src="docs/Img/MonitoringBencana%7Badmin%7D.png" alt="Halaman Monitoring Bencana" width="480" />
+
+Menampilkan ringkasan level aktivitas gunung api (Normal hingga Awas), pencarian/filter daftar gunung, tab Gempa & Gerakan tanah, serta daftar laporan erupsi terbaru dari MAGMA Indonesia.
+
+#### 1.4. Lokasi Pengguna & Peta Sebaran (`/locations`)
+<img src="docs/Img/MonitoringPengguna%7Badmin%7D.png" alt="Halaman Lokasi Pengguna dan Peta Leaflet" width="560" />
+
+Memetakan lokasi pengguna aktif (`SETUJU`) dan gunung berstatus Waspada/Siaga/Awas di peta Leaflet beserta tabel pengguna ter-masking dan tombol uji alert.
+
+#### 1.5. Pusat Notifikasi & Uji Peringatan (`/notifications`)
+<img src="docs/Img/PusatNotifikasi%7Badmin%7D.png" alt="Halaman Pusat Notifikasi" width="480" />
+
+Menyediakan formulir simulasi peringatan berbasis wilayah pada peta Leaflet serta tabel riwayat peringatan riil dan simulasi.
+
+#### 1.6. Uji Pencocokan Penerima (Dry Run) & Kirim Simulasi ke WhatsApp
+<img src="docs/Img/UjiCobapencocokanNomer%7Badmin%7D.png" alt="Uji Pencocokan Nomor Dry Run" width="540" />
+
+Centang **Dry Run** untuk menguji pencocokan radius penerima tanpa mengirim pesan WhatsApp.
+
+<img src="docs/Img/UjiCObaKirimPeringatan%7Badmin%7D.png" alt="Uji Kirim Peringatan Simulasi" width="540" />
+<img src="docs/Img/HasilUjiCoba.png" alt="Hasil Pesan Peringatan Simulasi di WhatsApp" width="540" />
+
+Centang **Labeli sebagai [SIMULASI DEMO]** untuk menguji pengiriman nyata ke WhatsApp lengkap dengan label `[SIMULASI DEMO] - LAVA`, jarak lokasi, rekomendasi, dan atribusi PVMBG.
+
+#### 1.7. Performa AI & Monitoring Kuota API Key (`/ai-monitoring`)
+<img src="docs/Img/PerformaAi%7Badmin%7D.png" alt="Halaman Performa AI" width="480" />
+
+Memantau jumlah permintaan, pemakaian token, batas kuota (`429`), pengaturan API key terenkripsi (Groq, Gemini, OpenRouter), riwayat panggilan AI, serta distribusi bahasa & intent.
+
+#### 1.8. Knowledge Base (RAG) (`/knowledge-base`)
+<img src="docs/Img/Rag%7Badmin%7D.png" alt="Halaman Knowledge Base RAG" width="600" />
+
+Mengelola dokumen sumber perintah `/doc` dari Web maupun WhatsApp Admin lengkap dengan penolakan otomatis dokumen kosong/scan/gambar, jumlah chunk & embedding tersimpan, serta tombol **Preview** penanda garis merah.
+
+#### 1.9. Pengaduan Masyarakat (`/reports`)
+<img src="docs/Img/LaporanWarga%7Badmin%7D.png" alt="Halaman Pengaduan Masyarakat" width="600" />
+
+Menampilkan pengaduan warga dari perintah `/laporan` di WhatsApp beserta aksi **Tindak lanjuti** untuk memperbarui status dan memberi kabar balik ke pelapor.
+
+</details>
+
+<details>
+<summary>2. Chatbot WhatsApp — Pengguna Umum & Admin (12 tangkapan layar + rekaman Voice Note)</summary>
+
+#### 2.1. Panduan Perintah (`/help`)
+<img src="docs/Img/Screenshot_20261212_050600_WhatsApp.jpg" alt="Perintah /help LAVA" width="230" />
+
+Menampilkan seluruh perintah LAVA sesuai hak akses beserta contoh pertanyaan.
+
+#### 2.2. Tanya Status Gunung Api & Pertanyaan Lanjutan (MAGMA API)
+<img src="docs/Img/Screenshot_20261212_050537_WhatsApp.jpg" alt="Status Gunung Api Indonesia" width="190" /> <img src="docs/Img/Screenshot_20261212_050645_WhatsApp.jpg" alt="Pertanyaan Lanjutan Balas Angka" width="250" />
+
+Chat langsung tanpa slash fokus 100% pada data resmi MAGMA Indonesia (69 gunung terpantau, erupsi VEN, VONA, gempa/tsunami, gerakan tanah) dan mendukung pertanyaan lanjutan cukup dengan membalas angka `1`, `2`, atau `3`.
+
+#### 2.3. Pengaturan 13 Bahasa Daerah (`/bahasa`)
+<img src="docs/Img/Screenshot_20261212_051127_WhatsApp.jpg" alt="Pengaturan Bahasa Daerah" width="250" />
+
+Menampilkan mode deteksi otomatis (`/bahasa auto`) dan daftar 13 bahasa daerah Indonesia yang didukung.
+
+#### 2.4. Voice Note Ramah Tunanetra (Teks + Audio Balasan)
+<img src="docs/Img/WA_VoiceNote_Preview.png" alt="Balasan Teks dan Voice Note LAVA" width="250" />
+
+Mentranskripsi rekaman suara pengguna (contoh: *"Status Gunung Anak Krakatau"*) dan membalas otomatis dengan teks laporan resmi PVMBG sekaligus audio Voice Note. [Tonton rekaman layar Voice Note (`.mp4`)](docs/Img/Screen_Recording_20261212_051402_WhatsApp.mp4).
+
+#### 2.5. Tanya Isi Dokumen Knowledge Base (`/doc`)
+<img src="docs/Img/Screenshot_20261212_052051_WhatsApp.jpg" alt="Tanya Dokumen dengan /doc" width="240" />
+
+Menggunakan `/doc <pertanyaan>` untuk memperoleh jawaban terstruktur dari dokumen Knowledge Base lengkap dengan nama dokumen dan nomor halaman.
+
+#### 2.6. Pendaftaran Lokasi & Peringatan Otomatis (`Share Location` → `Setuju`)
+<img src="docs/Img/Screenshot_20261212_051444_WhatsApp.jpg" alt="Cek Kerentanan Lokasi dan Permintaan Persetujuan" width="220" /> <img src="docs/Img/Screenshot_20261212_051540_WhatsApp.jpg" alt="Konfirmasi Persetujuan Setuju" width="250" />
+
+Kirim lokasi via Lampiran → Lokasi untuk melihat profil kerentanan geologi & gunung terdekat, lalu balas `Setuju` agar peringatan bencana otomatis aktif untuk wilayah Anda.
+
+#### 2.7. Laporan Masyarakat (`/laporan`)
+<img src="docs/Img/Screenshot_20261212_051639_WhatsApp.jpg" alt="Alur Laporan Masyarakat" width="220" />
+
+Formulir 3 langkah (`/laporan`) bagi warga untuk melaporkan kejadian bencana beserta koordinat langsung ke Panel Admin Web.
+
+#### 2.8. Autentikasi Admin WhatsApp (`/login` → `/wa-verify`)
+<img src="docs/Img/WA_LoginAdmin.jpg" alt="Alur Login Admin di WhatsApp" width="540" />
+
+<img src="docs/Img/VerifAdminWa%7Badmin%7D.png" alt="Halaman Verifikasi Kata Sandi Admin WhatsApp" width="560" /> <img src="docs/Img/VerifBerhasil.png" alt="Konfirmasi Verifikasi Admin WhatsApp Berhasil" width="560" />
+
+Admin mengirim `/login` dan email terdaftar, memverifikasi kata sandi pada tautan sekali pakai `/wa-verify` di browser (tanpa kirim sandi di chat WA), hingga sesi aktif 8 jam (WIB) dan siap mengunggah dokumen lewat WhatsApp.
+
+</details>
 
 ## Pemanfaatan API MAGMA
 
@@ -161,8 +276,9 @@ docker compose exec -T lava-backend python3 - < backend/scripts/benchmark_region
 ## Mulai di sini
 
 1. [Jalankan LAVA](docs/CARA_MENJALANKAN.md) dengan Docker Compose, masuk ke dashboard admin, dan tautkan WhatsApp.
-2. [Pasang API key Groq](docs/PANDUAN_GROQ.md) lewat `backend/.env` atau dashboard admin untuk chat AI dan transkripsi pesan suara.
-3. [Uji chatbot](https://docs.google.com/document/d/1On3wR1jUIth_H9IV6uPTzRUGbB7eFFvZr83_X9mHbk0/edit?pli=1&tab=t.0) menggunakan skenario dan hasil yang diharapkan. Untuk mencoba tanpa mengirim pesan WhatsApp, buka [panduan uji lewat Swagger](docs/CARA_MENJALANKAN.md#coba-chatbot-tanpa-mengirim-whatsapp) dan mulai dengan **Authorize**.
+2. [Baca Panduan Penggunaan (User Guide)](docs/USER_GUIDE.md) untuk langkah lengkap penggunaan Panel Admin Web, Knowledge Base & garis merah, Chatbot WhatsApp (`/doc`, Voice Note, bahasa daerah, lokasi, `/laporan`), hingga admin WhatsApp (`/login`).
+3. [Pasang API key Groq](docs/PANDUAN_GROQ.md) lewat `backend/.env` atau dashboard admin untuk chat AI dan transkripsi pesan suara.
+4. [Uji chatbot](https://docs.google.com/document/d/1On3wR1jUIth_H9IV6uPTzRUGbB7eFFvZr83_X9mHbk0/edit?pli=1&tab=t.0) menggunakan skenario dan hasil yang diharapkan (termasuk 13 file uji dokumen di [`docs/Test-RAG/`](docs/Test-RAG/)). Untuk mencoba tanpa mengirim pesan WhatsApp, buka [panduan uji lewat Swagger](docs/CARA_MENJALANKAN.md#coba-chatbot-tanpa-mengirim-whatsapp) dan mulai dengan **Authorize**.
 
 ## Provider AI yang disarankan
 
@@ -189,7 +305,11 @@ Daftar komponen, pustaka, runtime, dan API eksternal di bawah disusun sesuai Ket
 | Backend | 🚀 Uvicorn | `0.56.0` | [PyPI: uvicorn](https://pypi.org/project/uvicorn/) | BSD-3-Clause | Server ASGI untuk menjalankan FastAPI. |
 | Validasi | ✅ Pydantic | `2.14.4` | [PyPI: pydantic](https://pypi.org/project/pydantic/) | MIT | Validasi input, skema JSON, dan batas parameter. |
 | Klien HTTP | 🌐 HTTPX & Requests | `0.29.0` / `2.34.2` | [PyPI: httpx](https://pypi.org/project/httpx/) · [requests](https://pypi.org/project/requests/) | BSD-3-Clause / Apache-2.0 | Komunikasi HTTP asinkron ke Evolution API dan sinkron ke MAGMA/AI. |
-| Database | 🐘 PostgreSQL | `15` | [postgresql.org](https://www.postgresql.org/) | PostgreSQL License | Penyimpanan sesi, lokasi opt-in, laporan warga, peringatan, token MAGMA, dan konfigurasi admin. |
+| Database | 🐘 PostgreSQL | `15` | [postgresql.org](https://www.postgresql.org/) | PostgreSQL License | Penyimpanan sesi, lokasi opt-in, laporan warga, peringatan, token MAGMA, konfigurasi admin, dokumen/chunk/embedding RAG, sesi admin WA, dan audit log. |
+| RAG Parsing PDF | 📄 pypdf & pdfplumber | `7.3.1` / `0.11.11` | [PyPI: pypdf](https://pypi.org/project/pypdf/) · [pdfplumber](https://pypi.org/project/pdfplumber/) | BSD-3-Clause / MIT | Validasi isi PDF (enkripsi, scan/gambar, integritas) serta ekstraksi teks dan koordinat *bounding box* per baris/kata. |
+| RAG Parsing DOCX | 📝 python-docx | `1.2.0` | [PyPI: python-docx](https://pypi.org/project/python-docx/) | MIT | Validasi dan ekstraksi paragraf/tabel pada dokumen Microsoft Word (`.docx`). |
+| RAG Retrieval | 🔍 rank-bm25 | `0.2.2` | [PyPI: rank-bm25](https://pypi.org/project/rank-bm25/) | Apache-2.0 | Pencarian leksikal BM25 yang digabungkan dengan kemiripan kosinus vektor embedding (hybrid RAG retrieval). |
+| Pratinjau PDF | 🖼️ pdfjs-dist | `6.5.438` | [npm: pdfjs-dist](https://www.npmjs.com/package/pdfjs-dist) | Apache-2.0 | Merender halaman PDF asli pada dashboard admin untuk overlay penanda teks garis merah interaktif pada segala tingkat zoom. |
 | Database ORM | 🔗 SQLAlchemy, asyncpg, psycopg2-binary | `2.1.10` / `0.32.0` / `2.9.13` | [PyPI: SQLAlchemy](https://pypi.org/project/SQLAlchemy/) | MIT / Apache-2.0 / LGPL-3.0 | ORM dan driver PostgreSQL asinkron & sinkron. |
 | Keamanan & Auth | 🔑 PyJWT & bcrypt | `2.15.1` / `5.1.0` | [PyPI: PyJWT](https://pypi.org/project/PyJWT/) · [bcrypt](https://pypi.org/project/bcrypt/) | MIT / Apache-2.0 | Pembuatan/validasi token JWT dan hash kata sandi admin. |
 | Runtime build | 🟢 Node.js | `24` (Docker), min. `22.12` | [nodejs.org](https://nodejs.org/) | MIT | Menjalankan npm dan build frontend. |
@@ -211,12 +331,12 @@ LAVA menerapkan pengendalian keamanan menyeluruh sesuai ketentuan MAGMA API Hack
 
 - **Kredensial dan repositori bersih.** Tidak ada Secret Key, token, maupun kata sandi bawaan di kode sumber maupun riwayat Git (0 temuan pada 110 berkas ter-track dan `git log --all`). Berkas contoh konfigurasi tersedia di [`.env.example`](.env.example), [`backend/.env.example`](backend/.env.example), dan [`frontend/.env.example`](frontend/.env.example). Token MAGMA disimpan server-side di database, sedangkan API key AI di dashboard admin disimpan terenkripsi (*write-only*).
 - **Kesiapan HTTPS dan header keamanan.** Backend mengirim header `Strict-Transport-Security` (HSTS) secara otomatis saat diakses melalui HTTPS (`X-Forwarded-Proto: https` atau `APP_ENV=production`), `Cache-Control: no-store` pada rute auth/admin, serta CORS terbatas via `CORS_ALLOW_ORIGINS`. Nginx menyajikan `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, dan menyembunyikan versi server.
-- **Validasi masukan dan unggahan media.** Seluruh unggahan audio/voice note dibatasi maksimal **10 MB**, melewati allowlist tipe MIME audio ketat, validasi base64, pemeriksaan *magic bytes* anti-spoofing, dan sanitasi nama berkas. Masukan teks (maks. 4.000 karakter), koordinat, parameter admin, dan URL webhook divalidasi dengan Pydantic v2.
-- **Autentikasi wajib dan proteksi brute-force.** Seluruh endpoint `/api/v1/admin/*` dan `POST /api/v1/whatsapp/analyze` mewajibkan Bearer token (JWT Admin atau `MS_KEY`); pendaftaran admin baru mewajibkan JWT Admin aktif; login admin dilindungi pembatasan percobaan gagal (HTTP `429`); webhook Evolution API mendukung verifikasi `WEBHOOK_SECRET`.
+- **Validasi masukan, media suara, dan dokumen RAG.** Seluruh unggahan audio/voice note (maks. 10 MB) melewati allowlist MIME, validasi base64, dan anti-spoofing *magic bytes*. Seluruh unggahan dokumen Knowledge Base (PDF, DOCX, TXT, MD; maks. 10 MB) melewati validasi berbasis **isi dokumen** (menolak berkas kosong, PDF hasil scan tanpa teks, dokumen berisi gambar saja, dokumen rusak, terenkripsi, format tidak didukung, serta duplikat SHA-256 lintas Web & WhatsApp). Masukan teks (maks. 4.000 karakter), koordinat, parameter admin, dan URL webhook divalidasi dengan Pydantic v2, dilengkapi sanitasi anti *prompt-injection* pada konten dokumen RAG.
+- **Autentikasi wajib, RBAC admin WhatsApp, dan proteksi brute-force.** Seluruh endpoint `/api/v1/admin/*` dan `POST /api/v1/whatsapp/analyze` mewajibkan Bearer token (JWT Admin atau `MS_KEY`); pendaftaran admin baru mewajibkan JWT Admin aktif; login admin dilindungi pembatasan percobaan gagal (HTTP `429`). Autentikasi admin WhatsApp (`/login`) memakai akun admin yang sama melalui **tautan verifikasi HTTPS sekali pakai** (`/wa-verify`, token hash SHA-256, masa berlaku terbatas, kata sandi tidak pernah dikirim di chat WhatsApp), memeriksa status aktif akun admin secara langsung, mendukung idempotensi webhook, dan mencatat jejak audit (`admin_audit_logs`).
 - **Hasil pemindaian kerentanan dependensi (12 Desember 2026):**
-  - **Backend (`pip-audit`):** **0 kerentanan** pada 53 paket Python (setelah pembaruan `pip 26.3.1`, `setuptools 84.2.1`, dan penghapusan `deep-translator` `PYSEC-2022-252`).
-  - **Frontend (`npm audit`):** **0 kerentanan** pada 515 dependensi (121 produksi, 394 pengembangan).
-  - **Pengujian otomatis:** **150/150** tes backend lulus (termasuk [`backend/tests/test_security.py`](backend/tests/test_security.py)) dan **10/10** tes frontend lulus.
+  - **Backend (`pip-audit`):** **0 kerentanan** pada 70 paket Python terpasang (termasuk seluruh pustaka RAG: `pypdf`, `pdfplumber`, `python-docx`, `rank-bm25`; setelah pembaruan `pip 26.3.1`, `setuptools 84.2.1`, dan penghapusan `deep-translator` `PYSEC-2022-252`).
+  - **Frontend (`npm audit`):** **0 kerentanan** pada 528 dependensi (`122` produksi termasuk `pdfjs-dist 6.5.438`, `394` pengembangan).
+  - **Pengujian otomatis:** **157/157** tes backend lulus (termasuk [`backend/tests/test_security.py`](backend/tests/test_security.py) dan [`backend/tests/test_rag_and_wa_admin.py`](backend/tests/test_rag_and_wa_admin.py)) dan **12/12** tes frontend lulus (0 galat TypeScript).
 
 ## Penggunaan asisten AI
 
@@ -233,8 +353,9 @@ Tim Do'a Ibu Luar Biasa bertanggung jawab penuh atas seluruh kode sumber, kebena
 
 - [`backend/`](backend/) berisi FastAPI, layanan integrasi, model database, dan tes Python. Lihat [README backend](backend/README.md) untuk alur pemrosesan, konfigurasi, dan endpoint.
 - [`frontend/`](frontend/) berisi dashboard admin, klien API, dan tes frontend.
-- [`docs/`](docs/) menyimpan [dokumen keamanan & hasil audit](docs/SECURITY.md), [panduan menjalankan](docs/CARA_MENJALANKAN.md), [diagram alur sistem](docs/Alur%20Sistem%20Keseluruhan.png), dan [diagram per fitur](docs/flowcharts/).
+- [`docs/`](docs/) menyimpan [panduan penggunaan (User Guide)](docs/USER_GUIDE.md), [dokumen keamanan & hasil audit](docs/SECURITY.md), [panduan menjalankan](docs/CARA_MENJALANKAN.md), [dokumen uji RAG](docs/Test-RAG/), [diagram alur sistem](docs/Alur%20Sistem%20Keseluruhan.png), dan [diagram per fitur](docs/flowcharts/).
 - [`docker-compose.yml`](docker-compose.yml) mendefinisikan layanan, port, jaringan, dan volume.
+- [`AGENTS.md`](AGENTS.md) berisi panduan operasional standar bagi AI coding agent (setup Docker, pembuatan instance Evolution API, pemasangan API key Groq, aturan keamanan, dan perintah pengujian).
 
 ## Rencana keberlanjutan
 
@@ -248,6 +369,7 @@ Pembagian tanggung jawab dan cara evaluasi dijelaskan di [bagian G project plan]
 
 ## Dokumen proyek
 
+- [User Guide (Google Docs)](https://docs.google.com/document/d/1Rf3o6DkxIOxA4_0YzC_ypXyb4ASplJI0vabrWOcEAAA/edit) · [Versi Markdown di repo](docs/USER_GUIDE.md) untuk panduan lengkap Panel Admin Web, Knowledge Base & garis merah, Chatbot WhatsApp (`/doc`, Voice Note, bahasa daerah, lokasi, `/laporan`), dan Admin WhatsApp (`/login`).
 - [Project plan](https://docs.google.com/document/d/1bgxa3r0NJoCdaTehCjqQybehDrG8f3Fw7OTmEzjk_9g/edit?tab=t.0) untuk tujuan, pembagian kerja, dan rencana pelaksanaan.
 - [PRD](https://docs.google.com/document/d/19YrKej3zWRTxXrNa24DXYgdDeJCq0PYgfmLHkqKDBUM/edit?tab=t.0) untuk kebutuhan pengguna, ruang lingkup fitur, dan kriteria penerimaan.
 - [Testing](https://docs.google.com/document/d/1On3wR1jUIth_H9IV6uPTzRUGbB7eFFvZr83_X9mHbk0/edit?pli=1&tab=t.0) untuk skenario uji chatbot dan hasil yang diharapkan.

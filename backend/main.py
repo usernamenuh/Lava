@@ -21,6 +21,7 @@ from routes.routes import api_router
 from services.alert_monitor import alert_monitor_runner
 from services.llm_client import get_llm_status
 from services.magma_auth import bootstrap_token, get_token_status
+from services.rag_pipeline import rag_worker_runner
 
 logging.basicConfig(
     level=logging.INFO,
@@ -58,7 +59,9 @@ async def lifespan(app: FastAPI):
     await _seed_default_admin()
     await asyncio.to_thread(bootstrap_token)
     alert_monitor_runner.start()
+    rag_worker_runner.start()
     yield
+    await rag_worker_runner.stop()
     await alert_monitor_runner.stop()
 
 
