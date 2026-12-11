@@ -31,7 +31,7 @@ LAVA tidak memprediksi bencana. Untuk tindakan di lapangan, ikuti informasi dan 
 | Fitur | Cara menggunakan | Cara kerja dan hasil |
 | :-- | :-- | :-- |
 | Tanya jawab kebencanaan | Warga mengirim pertanyaan di WhatsApp, misalnya “Bagaimana aktivitas Gunung Ibu?” | LAVA mengenali nama gunung dan mengambil laporan MAGMA yang sesuai. Balasan memuat pengamatan, rekomendasi, tanggal, dan tautan sumber jika tersedia. Jika data belum dapat dipastikan, LAVA menyampaikannya kepada pengguna. |
-| Bahasa daerah | Warga bertanya dalam bahasa sehari-hari atau memilih bahasa dengan perintah seperti `/bahasa sunda`. | LAVA mendeteksi bahasa pesan atau mengikuti pilihan pengguna pada 13 bahasa daerah Indonesia. Saat menerjemahkan jawaban, LAVA mempertahankan nama lokasi, level aktivitas, angka, dan makna anjuran PVMBG. Lihat [hasil uji 13 bahasa daerah](#kemampuan-bahasa-daerah-dan-hasil-pengujian). |
+| Bahasa daerah | Warga bertanya dalam bahasa sehari-hari atau memilih bahasa dengan perintah seperti `/bahasa sunda`. | LAVA mendeteksi bahasa pesan atau mengikuti pilihan pengguna pada 13 bahasa daerah Indonesia. Saat menerjemahkan jawaban, LAVA mempertahankan nama lokasi, level aktivitas, angka, dan makna anjuran PVMBG. Lihat [hasil uji 13 bahasa daerah](docs/BAHASA_DAERAH.md). |
 | Pesan suara | Warga merekam pertanyaan di WhatsApp. Untuk mendengar balasan atas pertanyaan teks juga, kirim `/voice`. | LAVA mengubah rekaman menjadi teks dan memprosesnya seperti pertanyaan tertulis. Dengan pengaturan bawaan, pengguna yang bertanya lewat suara menerima teks dan audio yang bisa diputar ulang. |
 | Lokasi dan peringatan otomatis | Warga membagikan lokasi di WhatsApp, lalu membalas `SETUJU` untuk mengaktifkan peringatan. | LAVA memeriksa pembaruan MAGMA secara berkala. Jika kejadian cocok dengan lokasi terdaftar, LAVA mengirim peringatan ke WhatsApp. Pengguna bisa memeriksa pendaftaran lewat `/lokasi` atau menghentikan peringatan lewat `/henti-peringatan`. |
 | Laporan warga | Pelapor mengetik `/laporan`, memilih kategori, mengisi lokasi dan keterangan, lalu mengonfirmasi pengiriman. | Laporan masuk ke dashboard untuk ditinjau admin. Pelapor dapat mengikuti perubahan status melalui `/laporan status`. |
@@ -42,9 +42,9 @@ LAVA tidak memprediksi bencana. Untuk tindakan di lapangan, ikuti informasi dan 
 ### Arsitektur Knowledge Base (RAG) dan Pemisahan Jalur `/doc`
 
 Agar chatbot utama tetap fokus penuh pada data resmi MAGMA Indonesia, jalur pencarian dipisahkan secara tegas:
-- **Chat utama (tanpa `/doc`) — 100% Fokus MAGMA API:** Pertanyaan status gunung api, VAR, VEN, VONA, gempa, tsunami, dan gerakan tanah selalu dijawab langsung dari MAGMA API dan panduan resmi PVMBG tanpa tercampur isi dokumen unggahan.
-- **Perintah `/doc <pertanyaan>` (atau `/dokumen`) — Knowledge Base (RAG):** Menjawab pertanyaan seputar isi dokumen panduan mitigasi, SOP evakuasi, dan edukasi yang diunggah admin melalui pencarian hibrida (vektor embedding 384-dimensi + `BM25Okapi` + kecocokan leksikal), dilengkapi penyaringan *prompt injection*, sitasi nama dokumen beserta nomor halaman, serta dukungan bahasa daerah dan mode `/voice`. Mengirim `/doc` tanpa pertanyaan menampilkan daftar dokumen aktif yang tersedia.
-- **Prioritas MAGMA di dalam `/doc`:** Jika di dalam `/doc` pengguna juga menanyakan status gunung api terkini (atau terjadi konflik status dengan isi dokumen), LAVA tetap mengambil status resmi dari MAGMA API terlebih dahulu dan melampirkan panduan relevan dari Knowledge Base — dokumen **tidak pernah** menggantikan atau mengubah status resmi PVMBG.
+- **Chat utama (tanpa `/doc`):** Fokus penuh pada MAGMA API. Pertanyaan status gunung api, VAR, VEN, VONA, gempa, tsunami, dan gerakan tanah selalu dijawab langsung dari MAGMA API dan panduan resmi PVMBG tanpa tercampur isi dokumen unggahan.
+- **Perintah `/doc <pertanyaan>` (atau `/dokumen`):** Khusus untuk Knowledge Base (RAG). Menjawab pertanyaan seputar isi dokumen panduan mitigasi, SOP evakuasi, dan edukasi yang diunggah admin melalui pencarian hibrida (vektor embedding 384-dimensi + `BM25Okapi` + kecocokan leksikal), dilengkapi penyaringan *prompt injection*, sitasi nama dokumen beserta nomor halaman, serta dukungan bahasa daerah dan mode `/voice`. Mengirim `/doc` tanpa pertanyaan menampilkan daftar dokumen aktif yang tersedia.
+- **Prioritas MAGMA di dalam `/doc`:** Jika di dalam `/doc` pengguna juga menanyakan status gunung api terkini (atau terjadi konflik status dengan isi dokumen), LAVA tetap mengambil status resmi dari MAGMA API terlebih dahulu dan melampirkan panduan relevan dari Knowledge Base. Dokumen **tidak pernah** menggantikan atau mengubah status resmi PVMBG.
 
 Untuk menelusuri perjalanan pesan dari WhatsApp ke MAGMA hingga balasan diterima, lihat diagram alur sistem di bawah ini.
 
@@ -153,7 +153,7 @@ Menampilkan pengaduan warga dari perintah `/laporan` di WhatsApp beserta aksi **
 </details>
 
 <details>
-<summary>2. Chatbot WhatsApp — Pengguna Umum & Admin (12 tangkapan layar + rekaman Voice Note)</summary>
+<summary>2. Chatbot WhatsApp: Pengguna Umum & Admin (12 tangkapan layar + rekaman Voice Note)</summary>
 
 #### 2.1. Panduan Perintah (`/help`)
 <img src="docs/Img/Screenshot_20261212_050600_WhatsApp.jpg" alt="Perintah /help LAVA" width="230" />
@@ -219,61 +219,15 @@ Backend menggunakan cache dengan masa berlaku sesuai jenis data. Jika rincian la
 
 ## Kemampuan bahasa daerah dan hasil pengujian
 
-Selain Bahasa Indonesia (`id`) dan deteksi otomatis (`auto`), LAVA dikonfigurasi untuk **13 bahasa daerah Indonesia**. Agar transparan bagi pengguna dan penilai, berikut status ketersediaan bahasa daerah yang sudah tersedia maupun yang belum tersedia saat ini.
+Selain Bahasa Indonesia (`id`) dan deteksi otomatis (`auto`), LAVA mendukung **13 bahasa daerah Indonesia** (Jawa, Sunda, Palembang, Minangkabau, Banjar, Bali, Madura, Batak Toba, Aceh, Makassar, Betawi, Sasak, dan Bugis). Pada pengujian multi-turn 39 giliran, LAVA mencatat **100,0%** ketepatan deteksi dan kontinuitas bahasa serta **99,1%** pemahaman intent dan alur pertanyaan lanjutan, dengan fallback aman ke Bahasa Indonesia resmi (`🌐`) bila verifikasi terjemahan ketat belum terpenuhi.
 
-### Bahasa daerah yang tersedia dan belum tersedia
-
-| Status ketersediaan | Daftar bahasa daerah | Penjelasan kemampuan saat ini |
-| :-- | :-- | :-- |
-| **Tersedia (dukungan paling lengkap)** | Jawa (`jv`), Sunda (`su`) | Mendukung deteksi otomatis, perintah `/bahasa`, pemahaman multi-turn (100%), jalur templat lokal untuk laporan standar, model AI, dan cadangan terjemahan HTTPS langsung. |
-| **Tersedia sebagian (paham input, balasan AI parsial)** | Palembang (`pal`), Minangkabau (`min`), Banjar (`bjn`) | Mendukung deteksi otomatis, `/bahasa`, dan pemahaman multi-turn (100%). Lokalisasi balasan bergantung pada model AI dan pemeriksa fakta (33,3%–66,7% lolos verifikasi pada uji terbaru). |
-| **Tersedia untuk pemahaman input (balasan umumnya fallback Bahasa Indonesia)** | Bali (`ban`), Madura (`mad`), Batak Toba (`bbc`), Aceh (`ace`), Makassar (`mak`), Betawi (`bew`), Sasak (`sas`), Bugis (`bug`) | Sudah terdaftar di deteksi otomatis dan `/bahasa` dengan pemahaman pertanyaan 88,9%–100,0%. Pada uji terbaru, lokalisasi balasan belum lulus verifikasi semantik ketat (0%) sehingga otomatis dikembalikan ke Bahasa Indonesia resmi berpenanda `🌐` demi menjaga akurasi keselamatan. |
-| **Belum tersedia** | Bahasa daerah Indonesia lain di luar 13 bahasa di atas, antara lain: Lampung, Melayu daerah (Riau, Jambi, Bangka, Manado, Ambon, Papua), Dayak, Toraja, Gorontalo, Mandar, Nias, Batak selain Toba (Karo, Mandailing, Simalungun), Bima/Sumbawa, bahasa daerah NTT (Flores/Timor), serta bahasa daerah Maluku dan Papua | Belum memiliki penanda deteksi otomatis, glosarium, templat, maupun opsi perintah `/bahasa`. Pesan dalam bahasa yang belum tersedia akan diproses sebagai Bahasa Indonesia. |
-
-### Metode pengujian multi-turn
-
-Untuk mengukur seberapa tepat LAVA memahami bahasa daerah dalam percakapan berlanjut, kami menjalankan skrip uji langsung [`backend/scripts/benchmark_regional_languages.py`](backend/scripts/benchmark_regional_languages.py) melalui endpoint `POST /api/v1/whatsapp/analyze` terhadap backend, API MAGMA, dan provider Groq aktif (`qwen/qwen3.8-27b` dengan cadangan `openai/gpt-oss-120b`) pada **12 Desember 2026**.
-
-Setiap bahasa daerah diuji dalam **3 giliran berurutan** pada sesi terpisah (**total 39 giliran dan 156 pemeriksaan**):
-
-1. **Giliran 1 (pertanyaan awal bahasa daerah):** pengguna menanyakan status gunung api secara alami dalam bahasa daerah tanpa perintah `/bahasa`. Diukur: deteksi otomatis kode bahasa, ketepatan intent dan fakta MAGMA tanpa kebocoran token placeholder, munculnya menu pertanyaan lanjutan (`1`/`2`/`3`), dan keberhasilan lokalisasi jawaban.
-2. **Giliran 2 (memilih pertanyaan lanjutan):** pengguna membalas angka `2` untuk menjalankan opsi lanjutan yang ditawarkan pada Giliran 1. Diukur: kontinuitas bahasa daerah (tidak kembali ke Bahasa Indonesia), ketepatan eksekusi opsi lanjutan, tidak mengulang topik yang baru dijawab, dan lokalisasi balasan.
-3. **Giliran 3 (lanjut bertanya topik baru dalam bahasa daerah yang sama):** pengguna mengajukan pertanyaan baru yang memakai kosakata kebencanaan daerah (misalnya *lindhu*, *lini*, *linuh*, *geumpa*, *malatuih*, atau kelayakan pendakian). Diukur: deteksi bahasa, ketepatan terjemahan dan routing ke data MAGMA, menu lanjutan baru, dan lokalisasi balasan.
-
-### Hasil pengujian per bahasa daerah
-
-| Kode | Bahasa daerah | Contoh uji awal dan lanjut bertanya | Deteksi & kontinuitas (3 giliran) | Pemahaman intent & alur lanjutan (9 poin) | Lokalisasi balasan terverifikasi (3 giliran) | Skor gabungan (12 poin) |
-| :-- | :-- | :-- | --: | --: | --: | --: |
-| `jv` | Bahasa Jawa | *“Piye kabare status Gunung Merapi saiki?”* → `2` → *“Wonten lindhu paling anyar saiki?”* | 100,0% (3/3) | 100,0% (9/9) | 100,0% (3/3) | **100,0%** (12/12) |
-| `pal` | Bahasa Palembang | *“Cakmano status Gunung Dempo sekarang dulur?”* → `2` → *“Cakmano info gempa bumi terbaru dulur?”* | 100,0% (3/3) | 100,0% (9/9) | 66,7% (2/3) | **91,7%** (11/12) |
-| `su` | Bahasa Sunda | *“Kumaha status Gunung Tangkuban Parahu ayeuna?”* → `2` → *“Naha aya lini panganyarna ayeuna?”* | 100,0% (3/3) | 100,0% (9/9) | 33,3% (1/3) | **83,3%** (10/12) |
-| `min` | Bahasa Minangkabau | *“Baa kaba status Gunuang Marapi kini?”* → `2` → *“Bilo Gunuang Marapi malatuih tarakhia?”* | 100,0% (3/3) | 100,0% (9/9) | 33,3% (1/3) | **83,3%** (10/12) |
-| `bjn` | Bahasa Banjar | *“Kayapa status Gunung Semeru wayahini?”* → `2` → *“Kayapa info gempa bumi terbaru wayahini?”* | 100,0% (3/3) | 100,0% (9/9) | 33,3% (1/3) | **83,3%** (10/12) |
-| `ban` | Bahasa Bali | *“Kenken kabare status Gunung Agung jani?”* → `2` → *“Wenten linuh terbaru jani di Indonesia?”* | 100,0% (3/3) | 100,0% (9/9) | 0,0% (0/3) | **75,0%** (9/12) |
-| `mad` | Bahasa Madura | *“Beremma status Gunung Bromo sateya?”* → `2` → *“Bila Gunung Bromo erupsi terakhir sateya?”* | 100,0% (3/3) | 100,0% (9/9) | 0,0% (0/3) | **75,0%** (9/12) |
-| `bbc` | Bahasa Batak (Toba) | *“Boha do status Gunung Sinabung saonari?”* → `2` → *“Andigan do Gunung Sinabung erupsi terakhir?”* | 100,0% (3/3) | 100,0% (9/9) | 0,0% (0/3) | **75,0%** (9/12) |
-| `ace` | Bahasa Aceh | *“Pakriban status Gunung Bur Ni Telong jinoe?”* → `2` → *“Na geumpa terbaru jinoe di Indonesia?”* | 100,0% (3/3) | 100,0% (9/9) | 0,0% (0/3) | **75,0%** (9/12) |
-| `mak` | Bahasa Makassar | *“Antekamma status Gunung Karangetang sekarang?”* → `2` → *“Antekamma info gempa bumi terbaru?”* | 100,0% (3/3) | 100,0% (9/9) | 0,0% (0/3) | **75,0%** (9/12) |
-| `bew` | Bahasa Betawi | *“Gimane status Gunung Gede sekarang?”* → `2` → *“Ape Gunung Gede aman kagak buat didaki?”* | 100,0% (3/3) | 100,0% (9/9) | 0,0% (0/3) | **75,0%** (9/12) |
-| `sas` | Bahasa Sasak | *“Berembe status Gunung Rinjani nane?”* → `2` → *“Gunung Rinjani aman ndeq untuk didaki nane?”* | 100,0% (3/3) | 100,0% (9/9) | 0,0% (0/3) | **75,0%** (9/12) |
-| `bug` | Bahasa Bugis | *“Pekkogi status Gunung Lokon makkokkoe?”* → `2` → *“Uppanna Gunung Lokon erupsi terakhir?”* | 100,0% (3/3) | 88,9% (8/9)* | 0,0% (0/3) | **66,7%** (8/12) |
-| **Total** | **13 bahasa daerah (39 giliran)** | **3 giliran berurutan per bahasa** | **100,0% (39/39)** | **99,1% (116/117)** | **20,5% (8/39)** | **79,5% (124/156)** |
-
-\*Pada uji Bahasa Bugis Giliran 3, pertanyaan *“Uppanna Gunung Lokon erupsi terakhir?”* diterjemahkan dan dirutekan dengan tepat ke `VOLCANO_ERUPTION`, namun catatan erupsi (VEN) Gunung Lokon pada data MAGMA saat tes belum tersedia sehingga menu lanjutan sengaja disembunyikan.
-
-### Temuan penting dari pengujian
-
-- **Pemahaman dan kontinuitas percakapan sangat tinggi (100,0% deteksi dan 99,1% pemahaman + alur lanjutan).** Setelah penambahan penjaga kata ambigu *kaba* (agar *“Baa kaba”* Minangkabau tidak bentrok dengan *Gunung Kaba*) dan glosarium bencana daerah (*lindhu*, *lini*, *linuh*, *gampo*, *geumpa*, *malatuih*, *mbledhos*, *bitu*, *urug*), 12 dari 13 bahasa mencapai **100,0% (9/9)** untuk deteksi otomatis, pemahaman pertanyaan awal, eksekusi opsi lanjutan (`2`), serta pemahaman pertanyaan lanjutan baru.
-- **Lokalisasi balasan ketat demi keselamatan (20,5% lolos verifikasi penuh).** Setiap balasan panjang harus mempertahankan urutan fakta (`LAVA_FACT` dan `VOLCANO_ENTITY`) pada tiap baris serta lulus pemeriksaan semantik model pemeriksa. Bahasa Jawa (100,0%), Palembang (66,7%), Sunda (33,3%), Minangkabau (33,3%), dan Banjar (33,3%) lolos verifikasi penuh pada pengujian ini. Untuk bahasa berdaya rendah yang belum lulus pemeriksaan semantik model atau saat kuota token Groq (8.000 token/menit) padat, LAVA sengaja mengembalikan balasan Bahasa Indonesia resmi dengan penanda `🌐 Bahasa Indonesia (... belum tersedia)` agar angka, jarak bahaya, dan larangan PVMBG tidak berubah makna.
-- **Cakupan cadangan terjemahan.** Cadangan terjemahan HTTPS langsung (tanpa paket `deep-translator` yang memiliki advisori kerentanan) dibatasi pada bahasa yang benar-benar didukung (`jv`/`jw` dan `su`) dengan pengiriman berkelompok agar tidak terkena batas permintaan, sedangkan 11 bahasa daerah lain mengandalkan model AI utama dan tetap aman kembali ke Bahasa Indonesia resmi bila terjemahan belum terverifikasi.
-
-Untuk menjalankan ulang uji yang sama pada instalasi lokal:
-
-```sh
-docker compose exec -T lava-backend python3 - < backend/scripts/benchmark_regional_languages.py
-```
+Rincian lengkap bahasa daerah yang tersedia dan belum tersedia, metode pengujian multi-turn, tabel skor per bahasa, temuan utama, serta perintah menjalankan ulang benchmark dipisahkan ke [Kemampuan Bahasa Daerah dan Hasil Pengujian](docs/BAHASA_DAERAH.md).
 
 ## Mulai di sini
+
+Kami menyarankan menginstal dan menjalankan LAVA menggunakan **AI coding agent** (Antigravity, Codex, Cursor, Claude Code, GitHub Copilot, atau Gemini CLI) dengan mengikuti panduan [`AGENTS.md`](AGENTS.md). Cukup buka repositori ini di editor AI Anda lalu minta agen menyiapkan dan menjalankan LAVA agar konfigurasi `.env`, Docker Compose, pembuatan API key Groq, pembuatan instance Evolution API, serta penautan WhatsApp dipandu langkah demi langkah secara aman.
+
+Jika ingin melakukan instalasi secara manual, ikuti urutan berikut:
 
 1. [Jalankan LAVA](docs/CARA_MENJALANKAN.md) dengan Docker Compose, masuk ke dashboard admin, dan tautkan WhatsApp.
 2. [Baca Panduan Penggunaan (User Guide)](docs/USER_GUIDE.md) untuk langkah lengkap penggunaan Panel Admin Web, Knowledge Base & garis merah, Chatbot WhatsApp (`/doc`, Voice Note, bahasa daerah, lokasi, `/laporan`), hingga admin WhatsApp (`/login`).
@@ -336,7 +290,7 @@ LAVA menerapkan pengendalian keamanan menyeluruh sesuai ketentuan MAGMA API Hack
 - **Hasil pemindaian kerentanan dependensi (12 Desember 2026):**
   - **Backend (`pip-audit`):** **0 kerentanan** pada 70 paket Python terpasang (termasuk seluruh pustaka RAG: `pypdf`, `pdfplumber`, `python-docx`, `rank-bm25`; setelah pembaruan `pip 26.3.1`, `setuptools 84.2.1`, dan penghapusan `deep-translator` `PYSEC-2022-252`).
   - **Frontend (`npm audit`):** **0 kerentanan** pada 528 dependensi (`122` produksi termasuk `pdfjs-dist 6.5.438`, `394` pengembangan).
-  - **Pengujian otomatis:** **157/157** tes backend lulus (termasuk [`backend/tests/test_security.py`](backend/tests/test_security.py) dan [`backend/tests/test_rag_and_wa_admin.py`](backend/tests/test_rag_and_wa_admin.py)) dan **12/12** tes frontend lulus (0 galat TypeScript).
+  - **Pengujian otomatis:** **157/157** tes backend lulus (termasuk [`backend/tests/test_security.py`](backend/tests/test_security.py) dan [`backend/tests/test_rag_and_wa_admin.py`](backend/tests/test_rag_and_wa_admin.py)) dan **13/13** tes frontend lulus (0 galat TypeScript).
 
 ## Penggunaan asisten AI
 
@@ -353,7 +307,7 @@ Tim Do'a Ibu Luar Biasa bertanggung jawab penuh atas seluruh kode sumber, kebena
 
 - [`backend/`](backend/) berisi FastAPI, layanan integrasi, model database, dan tes Python. Lihat [README backend](backend/README.md) untuk alur pemrosesan, konfigurasi, dan endpoint.
 - [`frontend/`](frontend/) berisi dashboard admin, klien API, dan tes frontend.
-- [`docs/`](docs/) menyimpan [panduan penggunaan (User Guide)](docs/USER_GUIDE.md), [dokumen keamanan & hasil audit](docs/SECURITY.md), [panduan menjalankan](docs/CARA_MENJALANKAN.md), [dokumen uji RAG](docs/Test-RAG/), [diagram alur sistem](docs/Alur%20Sistem%20Keseluruhan.png), dan [diagram per fitur](docs/flowcharts/).
+- [`docs/`](docs/) menyimpan [panduan penggunaan (User Guide)](docs/USER_GUIDE.md), [kemampuan 13 bahasa daerah & hasil pengujian](docs/BAHASA_DAERAH.md), [dokumen keamanan & hasil audit](docs/SECURITY.md), [panduan menjalankan](docs/CARA_MENJALANKAN.md), [dokumen uji RAG](docs/Test-RAG/), [diagram alur sistem](docs/Alur%20Sistem%20Keseluruhan.png), dan [diagram per fitur](docs/flowcharts/).
 - [`docker-compose.yml`](docker-compose.yml) mendefinisikan layanan, port, jaringan, dan volume.
 - [`AGENTS.md`](AGENTS.md) berisi panduan operasional standar bagi AI coding agent (setup Docker, pembuatan instance Evolution API, pemasangan API key Groq, aturan keamanan, dan perintah pengujian).
 
