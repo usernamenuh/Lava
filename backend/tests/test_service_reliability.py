@@ -184,3 +184,25 @@ def test_magma_login_cooldown_survives_database_failure():
 def test_expiry_timezone_is_normalized_to_utc():
     assert magma_auth._parse_expiry("2026-12-14T07:00:00+07:00") == datetime(2026, 12, 14)
     assert magma_auth._parse_expiry("2026-12-14T00:00:00Z") == datetime(2026, 12, 14)
+
+
+def test_magma_transient_timeout_retries_once_and_recovers():
+    ok_resp = requests.Response()
+    ok_resp.status_code = 200
+    ok_resp._content = json.dumps({"data": [{"code_ga": "RUA", "local_datetime": "2024-05-01 17:43:00"}]}).encode()
+
+    session = MagicMock()
+    session.get.side_effect = [requests.ReadTimeout("slow magma"), ok_resp]
+    with (
+        patch.object(magma_client, "_get_session", return_value=session),
+        patch.object(magma_client, "has_stakeholder_credentials", return_value=True),
+        patch.object(magma_client, "_ensure_auth_header", return_value={"Authorization": "Bearer test"}),
+        patch.object(magma_client, "get_auth_header", return_value={"Authorization": "Bearer test"}),
+        patch.object(magma_client, "_volcano_location_map", return_value={"RUA": "Sitaro, Sulawesi Utara"}),
+        patch.object(magma_client.time, "sleep") as sleep,
+    ):
+        rows = magma_client.get_volcano_eruptions_by_code("RUA", volcano_name="Ruang")
+        assert len(rows) == 1
+        assert rows[0]["local_datetime"] == "2024-05-01 17:43:00"
+        assert session.get.call_count == 2
+        sleep.assert_called_once()

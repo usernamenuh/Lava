@@ -283,8 +283,9 @@ class WhatsAppProcessor:
                     return await self._finalize(
                         state=state,
                         output=await asyncio.to_thread(localize_response, (
-                            "LAVA belum dapat menangkap suara dari pesan suara ini dengan jelas. "
-                            "Silakan rekam ulang lebih dekat atau ketik pertanyaan Anda."
+                            "LAVA tidak mendeteksi suara yang jelas pada pesan suara ini "
+                            "(audio terdengar hening atau terlalu pelan). "
+                            "Silakan rekam ulang pesan suara Anda dengan lebih jelas atau ketik pertanyaan Anda."
                         ), _session_language(state), "reply", model),
                         intent="VOICE_UNREADABLE",
                         detected_lang=_session_language(state),

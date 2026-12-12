@@ -98,7 +98,7 @@ Rincian teknis tersedia di [alur pemrosesan backend](backend/README.md#alur-pemr
 Panduan bergambar lengkap tersedia di [User Guide Markdown](docs/USER_GUIDE.md) dan [User Guide Google Docs](https://docs.google.com/document/d/1Rf3o6DkxIOxA4_0YzC_ypXyb4ASplJI0vabrWOcEAAA/edit). Klik judul di bawah untuk melihat tangkapan layar dan penjelasan singkat tiap halaman:
 
 <details>
-<summary>1. Panel Admin Web (11 tangkapan layar)</summary>
+<summary>1. Panel Admin Web (12 tangkapan layar)</summary>
 
 #### 1.1. Masuk ke Panel Admin (`/login`)
 <img src="docs/Img/login%7Badmin%7D.png" alt="Halaman Login Admin LAVA" width="600" />
@@ -140,10 +140,11 @@ Centang **Labeli sebagai [SIMULASI DEMO]** untuk menguji pengiriman nyata ke Wha
 
 Memantau jumlah permintaan, pemakaian token, batas kuota (`429`), pengaturan API key terenkripsi (Groq, Gemini, OpenRouter), riwayat panggilan AI, serta distribusi bahasa & intent.
 
-#### 1.8. Knowledge Base (RAG) (`/knowledge-base`)
+#### 1.8. Knowledge Base (RAG) & Preview Garis Merah (`/knowledge-base`)
 <img src="docs/Img/Rag%7Badmin%7D.png" alt="Halaman Knowledge Base RAG" width="600" />
+<img src="docs/Img/knowlagegarismerah%7Badmin%7D.png" alt="Preview Dokumen PDF dengan Penanda Garis Merah per Baris dan Detail Chunk" width="460" />
 
-Mengelola dokumen sumber perintah `/doc` dari Web maupun WhatsApp Admin lengkap dengan penolakan otomatis dokumen kosong/scan/gambar, jumlah chunk & embedding tersimpan, serta tombol **Preview** penanda garis merah.
+Mengelola dokumen sumber perintah `/doc` dari Web maupun WhatsApp Admin lengkap dengan penolakan otomatis dokumen kosong/scan/gambar, jumlah chunk & embedding tersimpan, serta **Preview** dokumen asli dengan penanda garis merah per baris dan detail chunk DB.
 
 #### 1.9. Pengaduan Masyarakat (`/reports`)
 <img src="docs/Img/LaporanWarga%7Badmin%7D.png" alt="Halaman Pengaduan Masyarakat" width="600" />
@@ -313,11 +314,12 @@ Tim Do'a Ibu Luar Biasa bertanggung jawab penuh atas seluruh kode sumber, kebena
 
 ## Rencana keberlanjutan
 
-Pengujian LAVA masih berlangsung. Dampak terhadap pemahaman warga belum diukur. Setelah hackathon, tim merencanakan tiga langkah berikut.
+Pengujian LAVA masih berlangsung. Dampak terhadap pemahaman warga belum diukur. Setelah hackathon, tim merencanakan empat langkah berikut.
 
 - **Menjaga kesesuaian dengan MAGMA.** Pengelola backend akan memantau masa berlaku akses dan perubahan format data. Setiap kali integrasi berubah, QA akan mencocokkan status, tanggal, dan rekomendasi dalam balasan dengan laporan resmi yang sama.
 - **Mengelola kuota AI.** Pengelola chatbot akan meninjau pemakaian token dan kegagalan layanan di dashboard setiap bulan sebagai dasar penyesuaian anggaran atau pemilihan penyedia cadangan.
 - **Menguji pemahaman bahasa daerah.** Tim riset dan QA akan meminta penutur Sunda dan Jawa menyebutkan kembali tindakan dan lokasi yang dimaksud setelah membaca atau mendengar jawaban LAVA. Hasilnya akan dipakai untuk memperbaiki istilah keselamatan sebelum memperluas dukungan bahasa.
+- **Memperluas sumber data dengan integrasi API resmi BMKG.** Ke depannya, tim berencana mengintegrasikan data terbuka BMKG (gempa bumi *real-time* terkini, peringatan dini tsunami, prakiraan cuaca ekstrem, dan peringatan cuaca berbasis lokasi) untuk melengkapi data geologi PVMBG dari MAGMA Indonesia. Dengan atribusi sumber yang terpisah dan jelas untuk tiap instansi, masyarakat dapat mengakses informasi kebencanaan geologi maupun cuaca/iklim secara lebih lengkap melalui satu kanal WhatsApp.
 
 Pembagian tanggung jawab dan cara evaluasi dijelaskan di [bagian G project plan](https://docs.google.com/document/d/1bgxa3r0NJoCdaTehCjqQybehDrG8f3Fw7OTmEzjk_9g/edit?tab=t.0#heading=h.1cmtqc6o33pe).
 

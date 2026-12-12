@@ -230,7 +230,11 @@ def detect_file_type(filename: str, content_bytes: bytes, mimetype: Optional[str
 
 
 def _merge_line_bboxes(lines: list[ExtractedLine]) -> list[dict[str, float | int]]:
-    """Group adjacent lines on the same page into tight normalized red-highlight boxes."""
+    """Return exact per-line normalized bounding boxes so each stored line gets a crisp red underline.
+
+    Only merges adjacent word segments that sit on the exact same horizontal line;
+    never merges separate vertical lines into tall multi-line rectangles.
+    """
     if not lines:
         return []
     boxes: list[dict[str, float | int]] = []
@@ -244,9 +248,10 @@ def _merge_line_bboxes(lines: list[ExtractedLine]) -> list[dict[str, float | int
         if (
             boxes
             and boxes[-1]["page"] == ln.page
-            # Merge contiguous lines within tight vertical line spacing (<= 2.2% of page height)
-            and 0.0 <= (y0 - float(boxes[-1]["y1"])) <= 0.018
-            and abs(x0 - float(boxes[-1]["x0"])) <= 0.18
+            # Merge only fragments on the exact same horizontal text line
+            and abs(y0 - float(boxes[-1]["y0"])) <= 0.004
+            and abs(y1 - float(boxes[-1]["y1"])) <= 0.004
+            and (x0 - float(boxes[-1]["x1"])) <= 0.05
         ):
             boxes[-1]["x0"] = round(min(float(boxes[-1]["x0"]), x0), 5)
             boxes[-1]["y0"] = round(min(float(boxes[-1]["y0"]), y0), 5)

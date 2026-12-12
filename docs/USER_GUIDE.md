@@ -76,11 +76,13 @@ Memantau total permintaan AI, pemakaian token, kejadian *rate limit* (`429`), da
 
 ---
 
-### 1.9. Knowledge Base (RAG) (`/knowledge-base`)
+### 1.9. Knowledge Base (RAG) & Preview Garis Merah (`/knowledge-base`)
 
 <img src="Img/Rag%7Badmin%7D.png" alt="Halaman Knowledge Base RAG" width="600" />
 
-Mengelola dokumen sumber pengetahuan untuk perintah `/doc` dari unggahan **Web** maupun **WhatsApp Admin**. Pilih file `.pdf` (digital), `.docx`, `.txt`, atau `.md` (maks. 10 MB) lalu klik **Unggah & Proses ke DB**. Dokumen kosong, hasil scan tanpa teks, berisi gambar saja, rusak, terenkripsi, atau duplikat otomatis ditolak dengan status `Failed` dan alasan yang jelas (`0/0 chunk`). Pada dokumen `Completed`, klik **Preview** untuk memeriksa dokumen asli dengan **kotak garis merah** pada teks yang masuk database, klik **Nonaktifkan/Aktifkan**, **Proses Ulang**, atau **Hapus**.
+<img src="Img/knowlagegarismerah%7Badmin%7D.png" alt="Preview Dokumen PDF Asli dengan Penanda Garis Merah per Baris dan Detail Chunk DB" width="480" />
+
+Mengelola dokumen sumber pengetahuan untuk perintah `/doc` dari unggahan **Web** maupun **WhatsApp Admin**. Pilih file `.pdf` (digital), `.docx`, `.txt`, atau `.md` (maks. 10 MB) lalu klik **Unggah & Proses ke DB**. Dokumen kosong, hasil scan tanpa teks, berisi gambar saja, rusak, terenkripsi, atau duplikat otomatis ditolak dengan status `Failed` dan alasan yang jelas (`0/0 chunk`). Pada dokumen `Completed`, klik **Preview** untuk memeriksa dokumen asli dengan **penanda garis merah presisi per baris** pada teks yang masuk database (gambar/area non-teks tidak ditandai) beserta panel **Detail Chunk Tersimpan** (ID chunk, halaman, jumlah kata/karakter, dimensi embedding), lalu klik **Nonaktifkan/Aktifkan**, **Proses Ulang**, atau **Hapus**.
 
 ---
 

@@ -9,13 +9,17 @@ from __future__ import annotations
 
 import base64
 import binascii
+import io
 import json
 import logging
+import math
 import re
+import struct
 import time
 import urllib.error
 import urllib.request
-from typing import Optional
+import wave
+from typing import Any, Optional
 
 from core.config import settings
 from services.ai_config_service import get_effective_groq_api_key, record_ai_usage
@@ -151,6 +155,182 @@ VOCAB_PROMPT = (
     "status normal, waspada, siaga, awas, lindhu, lini, linuh, gunuang, gampo, kumaha, piye, kenken."
 )
 
+# Common Whisper silence/room-noise hallucinations (YouTube subtitle artifacts on silent audio)
+_WHISPER_ALWAYS_HALLUCINATIONS: frozenset[str] = frozenset({
+    "thank you",
+    "thank you very much",
+    "thank you so much",
+    "thank you all",
+    "thank you for watching",
+    "thanks for watching",
+    "thank you for listening",
+    "thanks for listening",
+    "thank you for viewing",
+    "thanks for viewing",
+    "thanks",
+    "thanks a lot",
+    "you",
+    "youre welcome",
+    "you re welcome",
+    "bye",
+    "bye bye",
+    "goodbye",
+    "see you",
+    "see you next time",
+    "good night",
+    "subscribe",
+    "please subscribe",
+    "like and subscribe",
+    "dont forget to subscribe",
+    "don t forget to subscribe",
+    "jangan lupa subscribe",
+    "jangan lupa like dan subscribe",
+    "terima kasih telah menonton",
+    "terima kasih sudah menonton",
+    "terima kasih telah menyaksikan",
+    "terima kasih sudah menyaksikan",
+    "selamat menonton",
+    "sampai jumpa di video selanjutnya",
+    "subtitles by",
+    "captioned by",
+    "amara org",
+    "mbc",
+    "sbs",
+    "kbs",
+    "music",
+    "musik",
+    "applause",
+    "silence",
+    "uh",
+    "um",
+    "hm",
+    "hmm",
+    "hmmm",
+    "ah",
+    "oh",
+})
+
+_WHISPER_CONDITIONAL_HALLUCINATIONS: frozenset[str] = frozenset({
+    "terima kasih",
+    "terimakasih",
+    "terima kasih banyak",
+})
+
+_VOCAB_PROMPT_ECHO_PHRASES: tuple[str, ...] = (
+    "lava pvmbg badan geologi",
+    "pvmbg badan geologi kementerian esdm",
+    "magma indonesia gunung api",
+    "status normal waspada siaga awas",
+)
+
+
+def _normalize_transcript_phrase(text: str) -> str:
+    cleaned = re.sub(r"\[[^\]]*\]|\([^)]*\)", " ", text or "")
+    cleaned = re.sub(r"[^\w\s]", " ", cleaned.lower())
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
+def _is_silent_wav(audio_bytes: bytes) -> bool:
+    """Detect pure/near-silent uncompressed PCM WAV audio locally before calling Whisper."""
+    if len(audio_bytes) < 44 or not audio_bytes.startswith(b"RIFF"):
+        return False
+    try:
+        with wave.open(io.BytesIO(audio_bytes), "rb") as wf:
+            sampwidth = wf.getsampwidth()
+            nframes = wf.getnframes()
+            if nframes == 0:
+                return True
+            raw = wf.readframes(min(nframes, wf.getframerate() * 60))
+            if not raw:
+                return True
+            if sampwidth == 2:
+                count = len(raw) // 2
+                samples = struct.unpack(f"<{count}h", raw[: count * 2])
+                if not samples:
+                    return True
+                peak = max(abs(s) for s in samples)
+                rms = math.sqrt(sum(s * s for s in samples) / len(samples))
+                return peak < 260 and rms < 90.0
+            if sampwidth == 1:
+                samples = [b - 128 for b in raw]
+                peak = max(abs(s) for s in samples)
+                rms = math.sqrt(sum(s * s for s in samples) / len(samples))
+                return peak < 3 and rms < 1.5
+    except Exception:
+        return False
+    return False
+
+
+def filter_whisper_transcription(data: dict[str, Any]) -> str:
+    """Filter out silence hallucinations from Groq Whisper `verbose_json` or `json` payloads."""
+    raw_text = (data.get("text") or "").strip()
+    if not raw_text:
+        return ""
+
+    duration = float(data.get("duration") or 0.0)
+    segments = data.get("segments")
+    has_segments = isinstance(segments, list)
+
+    suspicious_silence = False
+    if has_segments:
+        if not segments:
+            logger.info("[WHISPER] Silence/hallucination filtered out (empty segments): raw=%r", raw_text)
+            return ""
+        kept_texts: list[str] = []
+        for seg in segments:
+            if not isinstance(seg, dict):
+                continue
+            seg_text = (seg.get("text") or "").strip()
+            if not seg_text:
+                continue
+            no_speech = float(seg.get("no_speech_prob") or 0.0)
+            avg_logprob = float(seg.get("avg_logprob") or 0.0)
+            compression = float(seg.get("compression_ratio") or 1.0)
+            seg_end = float(seg.get("end") or 0.0)
+
+            overruns_duration = duration > 0.0 and seg_end > duration + 1.5
+            if (
+                no_speech >= 0.65
+                or (no_speech >= 0.40 and avg_logprob <= -0.75)
+                or compression >= 2.4
+                or (overruns_duration and (no_speech >= 0.25 or avg_logprob <= -0.35))
+            ):
+                suspicious_silence = True
+                continue
+            if no_speech >= 0.35 or avg_logprob <= -0.65 or overruns_duration:
+                suspicious_silence = True
+            kept_texts.append(seg_text)
+
+        if not kept_texts:
+            logger.info(
+                "[WHISPER] Silence/hallucination filtered out (all segments rejected, duration=%.2fs): raw=%r",
+                duration,
+                raw_text,
+            )
+            return ""
+        text = " ".join(kept_texts).strip()
+    else:
+        text = raw_text
+
+    norm = _normalize_transcript_phrase(text)
+    if not norm:
+        logger.info("[WHISPER] Non-speech punctuation/tag filtered out: raw=%r", raw_text)
+        return ""
+
+    if norm in _WHISPER_ALWAYS_HALLUCINATIONS:
+        logger.info("[WHISPER] Known silence hallucination filtered out: raw=%r", raw_text)
+        return ""
+
+    if suspicious_silence and norm in _WHISPER_CONDITIONAL_HALLUCINATIONS:
+        logger.info("[WHISPER] Low-confidence silence phrase filtered out: raw=%r", raw_text)
+        return ""
+
+    if any(echo in norm for echo in _VOCAB_PROMPT_ECHO_PHRASES):
+        logger.info("[WHISPER] Prompt-echo hallucination filtered out: raw=%r", raw_text)
+        return ""
+
+    return text
+
 
 def transcribe_audio_bytes(
     audio_bytes: bytes,
@@ -169,6 +349,10 @@ def transcribe_audio_bytes(
     safe_mime = validate_audio_bytes(audio_bytes, mimetype)
     safe_filename = sanitize_audio_filename(filename, safe_mime)
 
+    if _is_silent_wav(audio_bytes):
+        logger.info("[WHISPER] Silent WAV detected locally (%d bytes); skipping transcription.", len(audio_bytes))
+        return ""
+
     boundary = "----LAVAWhisperBoundary7MA4YWxk"
     body = bytearray()
 
@@ -182,6 +366,7 @@ def transcribe_audio_bytes(
         _add_field("language", language)
     _add_field("prompt", VOCAB_PROMPT)
     _add_field("temperature", "0.0")
+    _add_field("response_format", "verbose_json")
 
     body.extend(
         f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{safe_filename}"\r\n'
@@ -205,7 +390,7 @@ def transcribe_audio_bytes(
         with urllib.request.urlopen(req, timeout=30) as resp:
             latency_ms = int((time.perf_counter() - started) * 1000)
             data = json.loads(resp.read().decode("utf-8"))
-            text = (data.get("text") or "").strip()
+            text = filter_whisper_transcription(data)
             record_ai_usage(
                 provider="groq",
                 model=settings.GROQ_WHISPER_MODEL,

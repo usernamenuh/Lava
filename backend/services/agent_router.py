@@ -48,10 +48,12 @@ from services.magma_client import (
 )
 from services.rag_retrieval import RagRetrievalService
 from utils.extraction import (
+    AMBIGUOUS_COMMON_WORD_VOLCANOES,
     STOPWORDS,
     check_if_mount_level,
     detect_volcano_codes,
     detect_volcano_name,
+    is_ambiguous_volcano_match_allowed,
 )
 from utils.geo_location import extract_indonesia_location, get_geolocation_indonesia
 from utils.location_answers import (
@@ -486,6 +488,86 @@ def _build_volcano_safety_verdict(name: str, level: Optional[int], user_input: s
     return f"📌 {verdict}"
 
 
+_VOLCANO_EVACUATION_QUERY_RE = re.compile(
+    r"(?i)\b("
+    r"ruang\s+evakuasi|tempat\s+evakuasi|lokasi\s+evakuasi|jalur\s+evakuasi|rute\s+evakuasi|"
+    r"posko(?:\s+(?:evakuasi|pengungsian|darurat))?|barak(?:\s+pengungsian)?|"
+    r"pengungsian|tempat\s+mengungsi|shelter|titik\s+kumpul|evakuasi|mengungsi"
+    r")\b"
+)
+_VOLCANO_SHELTER_LOCATION_RE = re.compile(
+    r"(?i)\b("
+    r"ruang\s+evakuasi|tempat\s+evakuasi|lokasi\s+evakuasi|jalur\s+evakuasi|rute\s+evakuasi|"
+    r"posko|barak|pengungsian|tempat\s+mengungsi|shelter|titik\s+kumpul"
+    r")\b"
+)
+
+
+def _build_volcano_evacuation_guidance(
+    name: str,
+    level: Optional[int],
+    loc: str,
+    user_input: str,
+) -> Optional[str]:
+    """Provide direct, grounded evacuation & shelter boundary guidance for a specific volcano (Test J10)."""
+    if not user_input or not _VOLCANO_EVACUATION_QUERY_RE.search(user_input):
+        return None
+
+    asks_shelter_loc = bool(_VOLCANO_SHELTER_LOCATION_RE.search(user_input))
+    area_note = f" di wilayah {loc}" if loc else ""
+    if level == 4:
+        urgency = (
+            f"Gunung {name} saat ini berstatus Level IV (Awas), sehingga masyarakat di zona terdampak "
+            "wajib segera mengikuti arahan evakuasi resmi PVMBG dan BPBD setempat."
+        )
+    elif level == 3:
+        urgency = (
+            f"Gunung {name} saat ini berstatus Level III (Siaga), sehingga masyarakat sekitar perlu "
+            "menjauhi seluruh zona bahaya dan berada pada tahap kesiapan evakuasi sesuai arahan BPBD setempat."
+        )
+    elif level == 2:
+        urgency = (
+            f"Gunung {name} saat ini berstatus Level II (Waspada); pastikan Anda memahami jalur evakuasi "
+            "resmi setempat dan menjauhi radius bahaya PVMBG."
+        )
+    elif level == 1:
+        urgency = (
+            f"Gunung {name} saat ini berstatus Level I (Normal), namun memahami jalur evakuasi dan titik "
+            "kumpul aman tetap penting sebagai kesiapsiagaan."
+        )
+    else:
+        urgency = (
+            f"Pastikan Anda selalu mengikuti arahan evakuasi resmi dari PVMBG dan BPBD setempat untuk sekitar Gunung {name}."
+        )
+
+    if asks_shelter_loc:
+        return (
+            f"📌 Informasi Ruang & Jalur Evakuasi Gunung {name}:\n"
+            "Data resmi MAGMA Indonesia (PVMBG) tidak memuat daftar alamat fisik ruang evakuasi, barak pengungsian, "
+            "maupun titik kumpul. "
+            f"{urgency}\n\n"
+            f"Langkah evakuasi dan cara mengetahui titik pengungsian resmi{area_note}:\n"
+            "1. Hubungi atau pantau BPBD kabupaten/kota setempat, posko tanggap darurat, perangkat desa/kecamatan, "
+            "atau rambu jalur evakuasi resmi di lapangan untuk lokasi barak pengungsian dan titik kumpul aktif terdekat.\n"
+            "2. Jauhi radius dan sektor bahaya resmi PVMBG pada bagian di bawah ini, serta hindari lembah dan alur sungai "
+            "yang berhulu di puncak (jalur potensi awan panas dan lahar).\n"
+            "3. Siapkan Tas Siaga Bencana (masker, kacamata, air minum, obat, senter, dokumen penting) dan prioritaskan "
+            "evakuasi lansia, anak, ibu hamil, serta penyandang disabilitas.\n"
+            "4. Untuk mencari SOP atau panduan evakuasi dari dokumen Knowledge Base, ketik /doc <pertanyaan>."
+        )
+
+    return (
+        f"📌 Panduan Evakuasi & Kesiapsiagaan Gunung {name}:\n"
+        f"{urgency}\n\n"
+        f"Langkah evakuasi yang disarankan (PVMBG & BPBD{area_note}):\n"
+        "1. Ikuti rambu jalur evakuasi menuju titik kumpul atau barak pengungsian resmi yang ditetapkan BPBD setempat.\n"
+        "2. Jauhi seluruh radius dan sektor bahaya resmi PVMBG di bawah ini serta hindari lembah sungai berhulu di puncak.\n"
+        "3. Siapkan Tas Siaga Bencana (masker, kacamata, air minum, obat, senter, dokumen penting) dan prioritaskan "
+        "kelompok rentan.\n"
+        "4. Untuk mencari SOP evakuasi rinci pada dokumen Knowledge Base, ketik /doc <pertanyaan>."
+    )
+
+
 class LocationTool:
     @staticmethod
     def execute(
@@ -774,10 +856,12 @@ class VolcanoStatusTool:
             }
 
         is_safety_query = bool(_VOLCANO_SAFETY_QUERY_RE.search(user_input or ""))
+        is_evacuation_query = bool(_VOLCANO_EVACUATION_QUERY_RE.search(user_input or ""))
         is_rec_only = (
             bool(re.search(r"\b(rekomendasi(?:nya)?|anjuran|arahan|himbauan)\b", user_input, re.IGNORECASE))
             and not bool(re.search(r"\b(status|level|kondisi)\b", user_input, re.IGNORECASE))
             and not is_safety_query
+            and not is_evacuation_query
         )
         lines: list[str] = []
         for v in matched:
@@ -830,6 +914,9 @@ class VolcanoStatusTool:
                 safety_verdict = _build_volcano_safety_verdict(name, level, user_input)
                 if safety_verdict:
                     lines.append(safety_verdict + "\n")
+                evac_guidance = _build_volcano_evacuation_guidance(name, level, loc, user_input)
+                if evac_guidance:
+                    lines.append(evac_guidance + "\n")
                 header = (
                     f"Status aktivitas Gunung {name} pada data MAGMA yang tersedia: {status_label}."
                     + (f" Lokasi: {loc}." if loc else "")
@@ -926,7 +1013,7 @@ def _extract_place_from_query(user_input: str) -> Optional[str]:
     if place:
         return place
     for m in re.finditer(
-        r"(?i)\b(?:di|wilayah|daerah|kabupaten|kab\.?|kota|provinsi|kecamatan)\s+([A-Za-z]+(?:\s+[A-Za-z]+){0,2})",
+        r"(?i)\b(?:di|ri|ing|ning|wilayah|daerah|kabupaten|kab\.?|kota|provinsi|kecamatan)\s+([A-Za-z]+(?:\s+[A-Za-z]+){0,2})",
         user_input or "",
     ):
         raw_words = m.group(1).strip().split()
@@ -1664,7 +1751,12 @@ class StructuredIntentClassifier:
             "- location_safety: menanyakan apakah lokasi/kota/posisi pengguna aman atau gunung terdekat.\n"
             "- mitigation_guidance: menanyakan panduan keselamatan/evakuasi/arti level status.\n"
             "- geological_qa: pertanyaan edukasi umum kebencanaan geologi.\n"
-            "- out_of_scope: di luar kebencanaan geologi (resep, politik, cuaca biasa, matematika, dll).\n\n"
+            "- out_of_scope: di luar kebencanaan geologi (resep, politik, cuaca biasa, guntur/petir/hujan, buah salak, matematika, dll).\n\n"
+            "ATURAN PENTING KATA AMBIGU:\n"
+            "- 'guntur' tanpa kata 'gunung/kawah/erupsi' (mis. 'guntur terdengar keras tadi malam') adalah fenomena petir/cuaca -> WAJIB out_of_scope, BUKAN Gunung Guntur.\n"
+            "- 'salak' dalam konteks buah/makanan -> out_of_scope, BUKAN Gunung Salak.\n"
+            "- 'ruang' dalam 'ruang evakuasi/ruang tamu' BUKAN Gunung Ruang; 'ibu' (orang tua) BUKAN Gunung Ibu; 'gede' (besar) BUKAN Gunung Gede.\n"
+            "- Jangan memaksakan nama gunung dari riwayat percakapan sebelumnya bila pertanyaan baru membahas topik lain atau di luar kebencanaan geologi.\n\n"
             "Keluarkan HANYA JSON valid: "
             '{"intent": "...", "volcano_name": null atau "Nama Gunung", "location": null atau "Kota/Daerah", "status_level": null atau "normal|waspada|siaga|awas"}\n\n'
             + (f"Konteks percakapan terakhir:\n{history[-400:]}\n\n" if history else "")
@@ -1840,6 +1932,36 @@ _COMBINED_KB_GUIDANCE_RE = re.compile(
 )
 
 
+_WEATHER_NON_GEOLOGICAL_OOS_RE = re.compile(
+    r"(?i)\b(?:guntur|petir|kilat|halilintar|geledek|gluduk|prakiraan\s+cuaca|"
+    r"cuaca\s+(?:hari\s+ini|besok|sekarang)|angin\s+puting\s+beliung|suhu\s+udara)\b"
+)
+_GEOLOGICAL_ANCHOR_RE = re.compile(
+    r"(?i)\b(?:gunung|gunuang|gn\.?|g\.|kawah|kaldera|erupsi|letusan|meletus|"
+    r"gempa|tsunami|longsor|gerakan\s+tanah|lahar|lava|vulkanik|pvmbg|magma|vona|var|evakuasi)\b"
+)
+
+
+def _build_out_of_scope_response() -> Dict[str, Any]:
+    return {
+        "status": "success",
+        "output": (
+            "Maaf, pertanyaan tersebut berada di luar layanan kebencanaan geologi LAVA.\n\n"
+            "LAVA siap membantu Anda melalui WhatsApp (teks, voice note, dan bahasa daerah) untuk:\n"
+            "1. Status aktivitas gunung api Indonesia & rekomendasi PVMBG\n"
+            "2. Laporan gempa bumi, tsunami, dan gerakan tanah (longsor) terkini\n"
+            "3. Cek potensi bahaya dari Share Location & peringatan kebencanaan otomatis berbasis lokasi\n"
+            "4. Panduan mitigasi & keselamatan bencana geologi\n"
+            "5. Tanya isi dokumen Knowledge Base melalui perintah /doc <pertanyaan>\n\n"
+            "Ketik /help untuk melihat daftar perintah LAVA."
+        ),
+        "api_call": None,
+        "response": None,
+        "intent": "OUT_OF_SCOPE",
+        "date": datetime.utcnow().isoformat(),
+    }
+
+
 def _maybe_attach_kb_appendix(query: str, res: Dict[str, Any]) -> Dict[str, Any]:
     """Attach grounded Knowledge Base guidance appendix to a live MAGMA response when both are requested."""
     if not _COMBINED_KB_GUIDANCE_RE.search(query or ""):
@@ -1991,7 +2113,7 @@ class AgentRouter:
 
         # 3. Earthquake & Tsunami (including regional Indonesian earthquake terms)
         volcanic_seismic = bool(quick_code and re.search(r"\b(vulkanik|vulkanis|kegempaan|gempa\s+gunung)\b", text_lower))
-        if not volcanic_seismic and re.search(r"\b(gempa|gempabumi|tsunami|seismik|lindhu|lindu|lini|linuh|gampo|geumpa)\b", text_lower):
+        if not volcanic_seismic and re.search(r"\b(gempa|gempabumi|tsunami|seismik|lindhu|lindu|lini|linuh|gampo|geumpa|linrung|lenrung|ronrong|gempah|gampa)\b", text_lower):
             if re.search(r"\b(mitigasi|panduan|keselamatan|langkah|antisipasi|tindakan|apa yang harus dilakukan|evakuasi|prosedur|sop)\b", text_lower) and not re.search(r"\b(terbaru|hari\s+ini|terkini|magnitudo|di\s+[a-z]+)\b", text_lower):
                 res = EarthquakeMitigationTool.execute()
             else:
@@ -2108,7 +2230,7 @@ class AgentRouter:
 
         # 9. Volcano Eruption Query (including regional Indonesian eruption terms)
         is_eruption = bool(
-            re.search(r"\b(erupsi|letusan|meletus|malatuih|mbledhos|njeblug|bledhos|bitu|ngabeledug)\b", text_lower)
+            re.search(r"\b(erupsi|letusan|meletus|malatuih|mbledhos|njeblug|bledhos|bitu|ngabeledug|leddhuk|ngaleddhuk|mallettu)\b", text_lower)
             or (volcano_code and re.search(r"\b(kapan|terakhir|bilo|tarakhia|andigan|uppanna|iraha)\b", text_lower))
         )
         if is_eruption:
@@ -2142,17 +2264,35 @@ class AgentRouter:
         if fallback_cand and volcano_resp:
             return _build_volcano_not_found_response(fallback_cand, volcano_resp)
 
+        # 11.B. Deterministic Weather / Thunder Out-of-Scope Guard (Test J13: "Guntur terdengar keras tadi malam")
+        if (
+            not explicit_codes
+            and not volcano_code
+            and _WEATHER_NON_GEOLOGICAL_OOS_RE.search(query)
+            and not _GEOLOGICAL_ANCHOR_RE.search(query)
+        ):
+            return _build_out_of_scope_response()
+
         # 12. Hybrid Pydantic-Validated Structured LLM Intent Router (catches casual/indirect/regional phrasing!)
         routed = StructuredIntentClassifier.classify(query, history=history, model=model)
         if routed:
             slot_code = None
             slot_name = None
             if routed.volcano_name:
-                slot_codes = detect_volcano_codes(f"gunung {routed.volcano_name}", volcano_resp)
-                if slot_codes:
-                    slot_code = slot_codes[0]
-                    mv = next((v for v in volcano_resp if (v.get("ga_code") or "").upper() == slot_code.upper()), None)
-                    slot_name = mv.get("ga_nama_gapi") if mv else routed.volcano_name
+                raw_slot = re.sub(r"(?i)^(?:gunung(?:\s+api)?|gunuang|gn\.?|g\.|mount|mt\.?)\s+", "", routed.volcano_name).strip()
+                allow_slot = (
+                    raw_slot.lower() not in AMBIGUOUS_COMMON_WORD_VOLCANOES
+                    or is_ambiguous_volcano_match_allowed(raw_slot, query)
+                )
+                if allow_slot:
+                    slot_codes = detect_volcano_codes(f"gunung {raw_slot}", volcano_resp)
+                    if slot_codes:
+                        slot_code = slot_codes[0]
+                        mv = next((v for v in volcano_resp if (v.get("ga_code") or "").upper() == slot_code.upper()), None)
+                        slot_name = mv.get("ga_nama_gapi") if mv else routed.volcano_name
+
+            if routed.intent == "out_of_scope":
+                return _build_out_of_scope_response()
 
             if routed.intent == "volcano_status" and slot_code:
                 res = VolcanoStatusTool.execute(slot_code, volcano_resp, user_input=query)
@@ -2246,23 +2386,7 @@ class AgentRouter:
                     "date": datetime.utcnow().isoformat(),
                 }
 
-        return {
-            "status": "success",
-            "output": (
-                "Maaf, pertanyaan tersebut berada di luar layanan kebencanaan geologi LAVA.\n\n"
-                "LAVA siap membantu Anda melalui WhatsApp (teks, voice note, dan bahasa daerah) untuk:\n"
-                "1. Status aktivitas gunung api Indonesia & rekomendasi PVMBG\n"
-                "2. Laporan gempa bumi, tsunami, dan gerakan tanah (longsor) terkini\n"
-                "3. Cek potensi bahaya dari Share Location & peringatan kebencanaan otomatis berbasis lokasi\n"
-                "4. Panduan mitigasi & keselamatan bencana geologi\n"
-                "5. Tanya isi dokumen Knowledge Base melalui perintah /doc <pertanyaan>\n\n"
-                "Ketik /help untuk melihat daftar perintah LAVA."
-            ),
-            "api_call": None,
-            "response": None,
-            "intent": "OUT_OF_SCOPE",
-            "date": datetime.utcnow().isoformat(),
-        }
+        return _build_out_of_scope_response()
 
     @staticmethod
     def route_document_query(

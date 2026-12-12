@@ -26,3 +26,7 @@ storage/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Large local demo video / audio renders (hosted externally, >100 MB)
+Audio/
+docs/Vid/

@@ -170,7 +170,9 @@ def test_all_regional_targets_expose_full_report_to_translator(code):
     with patch("services.regional_language.model_chat", side_effect=inspect_request), patch(
         "services.regional_language._translate_via_deep_translator", return_value=None
     ):
-        assert localize_response(report, code).endswith("\n\n" + report)
+        fallback = localize_response(report, code)
+        assert fallback.startswith(f"🌐 Bahasa Indonesia (Balasan {SUPPORTED_LANGUAGES[code]['name']} dialihkan sementara demi akurasi keselamatan)\n\n")
+        assert fallback.endswith("\n\n" + report)
 
 
 def test_incomplete_or_reversed_advice_must_pass_review_before_delivery():

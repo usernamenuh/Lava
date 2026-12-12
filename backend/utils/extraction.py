@@ -150,6 +150,23 @@ _NON_VOLCANO_IBU_RE = re.compile(
 _NON_VOLCANO_KABA_RE = re.compile(
     r"(?i)\b(?:baa|baapo|bapo|apo|apa|bagaimana|gimana)\s+kaba\b"
 )
+_NON_VOLCANO_GUNTUR_RE = re.compile(
+    r"(?i)\b(?:petir|kilat|halilintar|geledek|gluduk|hujan|mendung|badai|cuaca|langit|"
+    r"terdengar|menggelegar|menyambar|suara\s+guntur|bunyi\s+guntur|gemuruh\s+guntur|"
+    r"guntur\s+(?:terdengar|menggelegar|keras|kencang|menyambar|tadi|semalam))\b"
+)
+_NON_VOLCANO_RUANG_RE = re.compile(
+    r"(?i)\bruang\s+(?:evakuasi|pengungsian|aman|tunggu|tamu|kelas|rapat|publik|"
+    r"terbuka|kerja|lingkup|isolasi|darurat|baca|makan|tidur|keluarga|gedung|belajar)\b"
+)
+_NON_VOLCANO_SALAK_RE = re.compile(
+    r"(?i)\b(?:buah\s+salak|makan\s+salak|beli\s+salak|jual\s+salak|harga\s+salak|"
+    r"kebun\s+salak|pohon\s+salak|keripik\s+salak|manisan\s+salak|salak\s+pondoh)\b"
+)
+_STRICT_VOLCANO_CONTEXT_RE = re.compile(
+    r"(?i)\b(?:gunung|gunuang|gunungapi|gn\.?|g\.|mount|mt\.?|kawah|erupsi|letusan|meletus|"
+    r"vona|var|ven|pvmbg|vulkan|vulkanik|puncak|siaga|waspada|awas|pendakian|mendaki|didaki)\b"
+)
 
 ERUPTION_KEYWORDS = (
     "erupsi", "letusan", "meletus", "ven", "kolom abu", "awan panas", "eruption",
@@ -200,15 +217,34 @@ def _ambiguous_match_allowed(name_low: str, original_low: str) -> bool:
             return False
         # Require explicit volcano prefix for Gunung Kaba so Minang "kaba" never false-triggers
         return False
+    if name_low == "guntur":
+        if _NON_VOLCANO_GUNTUR_RE.search(original_low):
+            return False
+        return bool(_STRICT_VOLCANO_CONTEXT_RE.search(original_low))
+    if name_low == "ruang":
+        if _NON_VOLCANO_RUANG_RE.search(original_low):
+            return False
+        return bool(_STRICT_VOLCANO_CONTEXT_RE.search(original_low))
+    if name_low == "salak":
+        if _NON_VOLCANO_SALAK_RE.search(original_low):
+            return False
     # For "iya", ONLY allow if explicitly paired with gunung/gn/g./mount (never bare "iya"!)
     if name_low == "iya":
         return False
     # For "batur", require explicit volcano keyword (never casual Sundanese "batur")
     if name_low == "batur":
         return bool(re.search(r"(?i)\b(?:gunung|gn\.?|g\.|kawah|kaldera|erupsi|vona|var)\b", original_low))
-    # For other ambiguous names (ibu, gede, ruang, agung, salak, guntur, ambang),
+    # For other ambiguous names (ibu, gede, agung, salak, ambang),
     # allow if there is volcano/activity context in the sentence.
     return bool(_VOLCANO_CONTEXT_RE.search(original_low))
+
+
+def is_ambiguous_volcano_match_allowed(volcano_name: str, query: str) -> bool:
+    """Public context guard for LLM/slot-extracted ambiguous volcano names."""
+    bare = _bare_volcano_name(volcano_name or "").lower().strip()
+    if not bare:
+        return False
+    return _ambiguous_match_allowed(bare, (query or "").lower())
 
 
 def check_if_mount_level(user_input: str, threshold: int = 72) -> bool:
@@ -262,6 +298,12 @@ def _exact_volcano_mentions(text: str, volcano_list: list[dict] | None) -> list[
                 if phrase.lower() == "gede" and _NON_VOLCANO_GEDE_RE.search(nearby):
                     continue
                 if phrase.lower() == "kaba" and _NON_VOLCANO_KABA_RE.search(nearby):
+                    continue
+                if phrase.lower() == "guntur" and _NON_VOLCANO_GUNTUR_RE.search(nearby):
+                    continue
+                if phrase.lower() == "ruang" and _NON_VOLCANO_RUANG_RE.search(nearby):
+                    continue
+                if phrase.lower() == "salak" and _NON_VOLCANO_SALAK_RE.search(nearby):
                     continue
             context = match.group() if explicit else text
             if not _ambiguous_match_allowed(phrase.lower(), context.lower()):

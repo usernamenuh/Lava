@@ -45,6 +45,7 @@ TTL_EARTHQUAKE = 60.0           # 1 minute
 TTL_GROUND_MOVEMENT = 60.0      # 1 minute
 TTL_GEOHAZARD_LOCATION = 600.0  # 10 minutes
 TTL_FAILURE = 30.0             # short circuit repeated outages, never reuse stale facts
+TTL_TIMEOUT_FAILURE = 5.0      # brief cooldown for transient upstream timeouts so users aren't blocked 30s
 
 _thread_local = threading.local()
 _cache_lock = threading.RLock()
@@ -191,15 +192,16 @@ def call_api(
     params: Optional[dict] = None,
     body: Optional[Any] = None,
     max_retries: int = 2,
-    backoff: float = 1.5,
-    timeout: float = 8.0,
+    backoff: float = 0.6,
+    timeout: float = 15.0,
     require_auth: bool = True,
 ) -> Any:
     session = _get_session()
     method = method.upper()
     params = params or {}
-    connect_timeout = min(2.0, timeout / 3)
-    request_timeout = (connect_timeout, timeout - connect_timeout)
+    connect_timeout = min(5.0, max(2.5, timeout * 0.35))
+    read_timeout = max(4.0, timeout - connect_timeout)
+    request_timeout = (connect_timeout, read_timeout)
     failure_key = "request_failure:" + json.dumps([method, api_url, params, body], sort_keys=True, default=str)
     hit, failed = _cache_get(failure_key, TTL_FAILURE)
     if hit:
@@ -247,22 +249,28 @@ def call_api(
             return response.json()
         except Exception as exc:
             http_status = getattr(getattr(exc, "response", None), "status_code", None)
-            retryable = not isinstance(exc, (requests.Timeout, requests.ConnectionError, ValueError)) and not (
-                http_status is not None and 400 <= http_status < 500
+            is_timeout = isinstance(exc, requests.Timeout)
+            is_hard_conn_error = isinstance(exc, requests.ConnectionError) and not is_timeout
+            retryable = (
+                not is_hard_conn_error
+                and not isinstance(exc, ValueError)
+                and not (http_status is not None and 400 <= http_status < 500)
             )
             if retryable and attempt < max_retries - 1:
-                time.sleep(backoff ** attempt + random.uniform(0, 0.25))
+                time.sleep(backoff * (attempt + 1) + random.uniform(0, 0.25))
             else:
                 error = {"error": type(exc).__name__, "api_url": api_url}
                 if http_status is not None:
                     error["http_status"] = http_status
                 logger.warning("[MAGMA] call_api failed for %s: %s", api_url, type(exc).__name__)
-                _cache_set(failure_key, error)
+                # Keep hard outages short-circuited for 30s, but expire transient timeouts after 5s
+                age_offset = max(0.0, TTL_FAILURE - TTL_TIMEOUT_FAILURE) if is_timeout else 0.0
+                _cache_set(failure_key, error, age_seconds=age_offset)
                 return error
     return {"error": "max_retries_exceeded", "api_url": api_url}
 
 
-def fetch_api_simple(api_url: str, timeout: float = 8.0) -> Any:
+def fetch_api_simple(api_url: str, timeout: float = 15.0) -> Any:
     return call_api(api_url, max_retries=1, timeout=timeout)
 
 
@@ -438,7 +446,7 @@ def get_volcano_var_data(volcano_code: str, volcano_name: Optional[str] = None) 
         return cached
 
     url = resolve_api_url(f"/api/v2/volcano/var/{clean_code}")
-    res = fetch_api_simple(url)
+    res = call_api(url, max_retries=2, backoff=0.5, timeout=12.0)
     result: Optional[dict] = None
     if isinstance(res, dict) and isinstance(res.get("data"), list) and res["data"]:
         result = res["data"][0]
@@ -488,12 +496,12 @@ def get_volcano_eruptions_by_code(
 
     clean_code = volcano_code.strip().upper()
     cache_key = f"volcano_eruptions:{clean_code}"
-    hit, cached = _cache_get(cache_key, TTL_ERUPTIONS * 2)
+    hit, cached = _cache_get(cache_key, TTL_VOLCANO_VAR)
     if hit and isinstance(cached, list):
         return cached[:limit]
 
     api_url = resolve_api_url("/api/v2/volcano/ven/filter")
-    resp = call_api(api_url, method="GET", params={"code": clean_code}, max_retries=1)
+    resp = call_api(api_url, method="GET", params={"code": clean_code}, max_retries=2, backoff=0.5, timeout=12.0)
     v_data = resp.get("data", []) if isinstance(resp, dict) else []
     if isinstance(v_data, list) and v_data:
         loc_map = _volcano_location_map()

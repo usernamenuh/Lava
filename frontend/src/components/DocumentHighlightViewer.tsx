@@ -17,11 +17,14 @@ import type { RagChunk, RagDocument } from "../api/contracts";
 import { number } from "../api/presentation";
 import { Badge, Button } from "./ui";
 
-// Bundle worker locally via Vite (zero external CDN requests, strict CSP compliant)
-pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
+// Bundle worker locally via Vite (zero external CDN requests, strict CSP compliant).
+// Version query avoids stale browser-cached immutable asset headers from older builds.
+const pdfWorkerUrl = new URL(
   "pdfjs-dist/build/pdf.worker.min.mjs",
   import.meta.url,
-).toString();
+);
+pdfWorkerUrl.searchParams.set("v", "2");
+pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl.toString();
 
 type OverlayBox = {
   chunk: RagChunk;
@@ -165,27 +168,6 @@ export function DocumentHighlightViewer({
     };
   }, [pdfDoc, page, zoom]);
 
-  // Collect exact normalized red boxes belonging to stored chunks on the current page
-  const pageBoxes = useMemo<OverlayBox[]>(() => {
-    const boxes: OverlayBox[] = [];
-    for (const chunk of storedChunks) {
-      for (let i = 0; i < chunk.bboxes.length; i += 1) {
-        const b = chunk.bboxes[i];
-        if (b.page === page) {
-          boxes.push({
-            chunk,
-            boxIndex: i,
-            x0: Math.max(0, Math.min(1, b.x0)),
-            y0: Math.max(0, Math.min(1, b.y0)),
-            x1: Math.max(0, Math.min(1, b.x1)),
-            y1: Math.max(0, Math.min(1, b.y1)),
-          });
-        }
-      }
-    }
-    return boxes;
-  }, [storedChunks, page]);
-
   const pageChunks = useMemo(
     () =>
       storedChunks.filter(
@@ -199,6 +181,30 @@ export function DocumentHighlightViewer({
     () => storedChunks.find((c) => c.id === selectedChunkId) ?? pageChunks[0] ?? null,
     [storedChunks, selectedChunkId, pageChunks],
   );
+
+  // Collect exact normalized per-line red underline regions belonging to stored chunks on the current page.
+  // Deduplicate shared overlap lines across adjacent chunks, prioritizing the currently active chunk.
+  const pageBoxes = useMemo<OverlayBox[]>(() => {
+    const activeId = selectedChunk?.id ?? null;
+    const dedup = new Map<string, OverlayBox>();
+    for (const chunk of storedChunks) {
+      const isActive = chunk.id === activeId;
+      for (let i = 0; i < chunk.bboxes.length; i += 1) {
+        const b = chunk.bboxes[i];
+        if (b.page !== page) continue;
+        const x0 = Math.max(0, Math.min(1, b.x0));
+        const y0 = Math.max(0, Math.min(1, b.y0));
+        const x1 = Math.max(x0, Math.min(1, b.x1));
+        const y1 = Math.max(y0, Math.min(1, b.y1));
+        const key = `${Math.round(x0 * 400)}:${Math.round(y0 * 400)}:${Math.round(x1 * 400)}:${Math.round(y1 * 400)}`;
+        const existing = dedup.get(key);
+        if (!existing || isActive) {
+          dedup.set(key, { chunk, boxIndex: i, x0, y0, x1, y1 });
+        }
+      }
+    }
+    return Array.from(dedup.values());
+  }, [storedChunks, page, selectedChunk?.id]);
 
   const pageMeta = doc.page_dimensions.find((p) => p.page === page);
 
@@ -300,17 +306,22 @@ export function DocumentHighlightViewer({
           <span
             aria-hidden="true"
             style={{
-              display: "inline-block",
-              width: "16px",
-              height: "12px",
-              border: "2px solid #dc2626",
-              background: "rgba(220, 38, 38, 0.12)",
-              borderRadius: "2px",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: "0 3px",
+              fontSize: "0.74rem",
+              fontWeight: 700,
+              lineHeight: 1.2,
+              color: "#0f172a",
+              borderBottom: "2.5px solid #dc2626",
             }}
-          />
-          Kotak bergaris merah menandai teks yang{" "}
+          >
+            Aa
+          </span>
+          Garis merah di bawah teks menandai baris yang{" "}
           <strong>benar-benar terekstrak, di-embedding, dan tersimpan di database</strong>.
-          Gambar/area non-teks tidak ditandai. Klik kotak merah untuk melihat detail chunk.
+          Gambar/area non-teks tidak ditandai. Klik teks bergaris merah untuk melihat detail chunk.
         </span>
         <span>
           Total masuk DB: <strong>{number(doc.stored_chunks)} chunk</strong> ·{" "}
@@ -387,23 +398,25 @@ export function DocumentHighlightViewer({
                           key={`${item.chunk.id}-${item.boxIndex}`}
                           type="button"
                           onClick={() => onSelectChunk(item.chunk.id)}
-                          title={`Chunk #${item.chunk.chunk_index + 1} (Hal. ${item.chunk.page_number}) — ${item.chunk.char_count} karakter tersimpan di DB`}
+                          title={`Chunk #${item.chunk.chunk_index + 1} (Hal. ${item.chunk.page_number}): ${item.chunk.char_count} karakter tersimpan di DB`}
                           style={{
                             position: "absolute",
                             left: `${item.x0 * 100}%`,
                             top: `${item.y0 * 100}%`,
                             width: `${Math.max(0.5, (item.x1 - item.x0) * 100)}%`,
-                            height: `${Math.max(0.8, (item.y1 - item.y0) * 100)}%`,
-                            border: active
+                            height: `${Math.max(0.6, (item.y1 - item.y0) * 100)}%`,
+                            boxSizing: "content-box",
+                            border: "none",
+                            borderBottom: active
                               ? "2.5px solid #b91c1c"
-                              : "1.75px solid #dc2626",
+                              : "2px solid #dc2626",
                             background: active
-                              ? "rgba(220, 38, 38, 0.22)"
-                              : "rgba(220, 38, 38, 0.08)",
-                            borderRadius: "2px",
+                              ? "rgba(220, 38, 38, 0.08)"
+                              : "transparent",
+                            borderRadius: "0px",
                             cursor: "pointer",
                             pointerEvents: "auto",
-                            padding: 0,
+                            padding: "0 0 1px 0",
                             transition: "background 120ms ease, border-color 120ms ease",
                           }}
                         />
@@ -460,23 +473,21 @@ export function DocumentHighlightViewer({
                         whiteSpace: "pre-wrap",
                         fontFamily: "inherit",
                         fontSize: `${(0.86 * zoom).toFixed(2)}rem`,
-                        lineHeight: 1.55,
+                        lineHeight: 1.75,
                         color: "#0f172a",
-                        padding: "0.65rem 0.8rem",
+                        padding: "0.45rem 0.6rem",
                         borderRadius: "6px",
                         cursor: "pointer",
-                        border: showBoxes
-                          ? active
-                            ? "2.5px solid #b91c1c"
-                            : "1.75px solid #dc2626"
-                          : "1px solid #e2e8f0",
-                        borderLeft: showBoxes ? "4px solid #dc2626" : undefined,
+                        border: "none",
                         background:
                           showBoxes && active
-                            ? "rgba(220, 38, 38, 0.1)"
-                            : showBoxes
-                              ? "rgba(220, 38, 38, 0.03)"
-                              : "#ffffff",
+                            ? "rgba(220, 38, 38, 0.07)"
+                            : "transparent",
+                        textDecorationLine: showBoxes ? "underline" : "none",
+                        textDecorationColor: active ? "#b91c1c" : "#dc2626",
+                        textDecorationThickness: active ? "2.5px" : "2px",
+                        textUnderlineOffset: "4px",
+                        textDecorationSkipInk: "none",
                       }}
                     >
                       {chunk.content}

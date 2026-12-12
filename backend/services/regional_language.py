@@ -210,22 +210,27 @@ _REGIONAL_MARKERS: dict[str, set[str]] = {
     "mad": {
         "beremma", "dheremma", "sateya", "kaule", "sengko", "enggi", "sakalangkong",
         "dimma", "bila", "barampa", "semma", "bhenni", "tadek",
+        "badha", "bede", "gempah", "ghunong", "gunong", "leddhuk", "ngaleddhuk",
     },
     "bug": {
         "pekkogi", "maga", "makkokkoe", "kega", "uppanna", "siaga", "macawe", "bolaku", "tarima",
+        "engka", "linrung", "lenrung", "denre", "deq", "bulu", "mallettu", "rungka",
     },
     "bbc": {
         "boha", "saonari", "au", "hamu", "ndang", "olo", "mauliate", "horas", "didia",
-        "andigan", "piga", "donok", "jabu", "lalo",
+        "andigan", "piga", "donok", "jabu", "lalo", "adong",
     },
     "ace": {
-        "pakriban", "kiban", "jinoe", "lon", "droeneuh", "hana", "geunaseh", "pajan", "padum", "geumpa",
+        "pakriban", "kiban", "jinoe", "lon", "droeneuh", "hana", "geunaseh", "pajan", "padum",
+        "geumpa", "gunong", "beureutoh", "reuloh",
     },
     "bjn": {
         "kayapa", "wayahini", "ulun", "pian", "kada", "handak", "dimapa", "barapa", "parak",
+        "gampa", "rumbih",
     },
     "mak": {
         "antekamma", "kamma", "inakke", "ikatte", "tena", "kemae", "ringngapa",
+        "ronrong", "niaka", "sumpaeng",
     },
     "bew": {
         "gimane", "ape", "kagak", "dimane", "kenape", "nyang", "aye", "ngapa",
@@ -234,7 +239,7 @@ _REGIONAL_MARKERS: dict[str, set[str]] = {
         "cakmano", "makmano", "wong", "dimano", "berapo", "dulur", "kito",
     },
     "sas": {
-        "berembe", "nane", "ndeq", "embe", "tampi",
+        "berembe", "nane", "ndeq", "embe", "tampi", "araq", "oneq",
     },
 }
 
@@ -252,17 +257,17 @@ _STRONG_MARKERS: dict[str, set[str]] = {
         "didieu", "didinya", "caket", "parantos", "bitu", "ngabeledug", "isukan", "kamari",
         "bade", "hoyong", "hayang", "tiasa", "sarujuk", "abdi", "anjeun", "saderek", "urug",
     },
-    "ban": {"kenken", "punapi", "jani", "rahajeng", "suksma", "linuh", "wenten", "nenten", "inggih", "swastyastu", "dija"},
+    "ban": {"kenken", "punapi", "jani", "mangkin", "pidan", "rahajeng", "suksma", "linuh", "wenten", "nenten", "inggih", "swastyastu", "dija"},
     "min": {"baa", "baapo", "gunuang", "gampo", "tarimo", "denai", "dakek", "indak", "dima", "bilo", "malatuih"},
-    "mad": {"beremma", "dheremma", "sateya", "sakalangkong", "kaule", "barampa"},
-    "bug": {"pekkogi", "makkokkoe", "uppanna", "macawe"},
-    "bbc": {"mauliate", "saonari", "andigan", "boha", "horas", "didia", "ndang"},
-    "ace": {"pakriban", "kiban", "jinoe", "droeneuh", "geumpa"},
-    "bjn": {"kayapa", "wayahini", "ulun", "pian", "kada", "dimapa"},
-    "mak": {"antekamma", "inakke", "ikatte", "kemae"},
+    "mad": {"beremma", "dheremma", "sateya", "sakalangkong", "kaule", "barampa", "gempah", "ghunong", "leddhuk"},
+    "bug": {"pekkogi", "makkokkoe", "uppanna", "macawe", "engka", "linrung", "lenrung", "denre", "mallettu"},
+    "bbc": {"mauliate", "saonari", "andigan", "boha", "horas", "didia", "ndang", "adong"},
+    "ace": {"pakriban", "kiban", "jinoe", "droeneuh", "geumpa", "beureutoh"},
+    "bjn": {"kayapa", "wayahini", "ulun", "pian", "kada", "dimapa", "gampa"},
+    "mak": {"antekamma", "inakke", "ikatte", "kemae", "ronrong", "niaka", "sumpaeng"},
     "bew": {"gimane", "kagak", "dimane", "kenape"},
     "pal": {"cakmano", "makmano", "dimano", "berapo"},
-    "sas": {"berembe", "ndeq", "nane"},
+    "sas": {"berembe", "ndeq", "nane", "araq", "oneq"},
 }
 
 
@@ -888,4 +893,7 @@ def localize_response(
         return verified_dt
 
     logger.warning("[REGIONAL_LANG] Localization to %s unavailable, returning Indonesian text.", target_language)
-    return f"🌐 Bahasa Indonesia ({language_display_name(target_language)} belum tersedia)\n\n{indonesian_text}"
+    return (
+        f"🌐 Bahasa Indonesia (Balasan {language_display_name(target_language)} "
+        f"dialihkan sementara demi akurasi keselamatan)\n\n{indonesian_text}"
+    )

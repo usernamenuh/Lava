@@ -593,18 +593,126 @@ def test_qa_n3_n5_n6_k8_safety_prediction_and_elongated_typos():
         assert min_erupt["intent"] == "VOLCANO_ERUPTION"
         assert min_erupt["entity"] == "Marapi"
 
-    # Regional earthquake vocabulary ("lini" Sunda / "linuh" Bali) routes directly to EARTHQUAKE
+    # Regional earthquake vocabulary ("lini" Sunda / "linuh" Bali / "linrung" Bugis / "ronrong" Makassar)
+    from services.regional_language import detect_regional_language_heuristic
+    from services.agent_router import _extract_place_from_query
+
+    assert detect_regional_language_heuristic("Engka linrung ri Sulawesi tadi?") == "bug"
+    assert detect_regional_language_heuristic("Niaka ronrong ri Makassar sumpaeng?") == "mak"
+    assert _extract_place_from_query("Engka linrung ri Sulawesi tadi?") == "Sulawesi"
+
     fake_eq = {
         "judul": "Kajian Gempa",
         "datetime": "2026-12-11 08:00 WIB",
         "magnitude": "5.1",
         "kedalaman": "10 km",
-        "lokasi": "Laut Jawa",
+        "lokasi": "Sulawesi Tengah",
         "tsunami": False,
         "source": "MAGMA ESDM",
     }
     with patch("services.agent_router.get_mount_code", return_value=catalog), patch(
         "services.agent_router.get_latest_earthquake_data", return_value=fake_eq,
-    ), patch("services.agent_router.model_chat", side_effect=AssertionError("Direct regional routing")):
+    ), patch("services.agent_router.get_earthquake_list", return_value=[fake_eq]), patch(
+        "services.agent_router.model_chat", side_effect=AssertionError("Direct regional routing"),
+    ):
         assert AgentRouter.route_and_execute("Naha aya lini panganyarna ayeuna?")["intent"] == "EARTHQUAKE"
         assert AgentRouter.route_and_execute("Wenten linuh terbaru jani di Indonesia?")["intent"] == "EARTHQUAKE"
+        bug_eq = AgentRouter.route_and_execute("Engka linrung ri Sulawesi tadi?")
+        assert bug_eq["intent"] == "EARTHQUAKE"
+        assert "Sulawesi" in bug_eq["output"]
+        assert AgentRouter.route_and_execute("Niaka ronrong ri Makassar sumpaeng?")["intent"] == "EARTHQUAKE"
+
+
+def test_qa_j10_j13_m5_evacuation_guntur_oos_and_silent_voice_note():
+    from services.whisper_transcriber import _is_silent_wav, filter_whisper_transcription
+    from utils.extraction import detect_volcano_codes
+    import io, wave
+
+    merapi = {
+        "ga_code": "MER",
+        "ga_nama_gapi": "Merapi",
+        "ga_status": 3,
+        "ga_kab_gapi": "Boyolali, Sleman",
+        "ga_prov_gapi": "DI Yogyakarta dan Jawa Tengah",
+    }
+    guntur = {
+        "ga_code": "GUN",
+        "ga_nama_gapi": "Guntur",
+        "ga_status": 1,
+        "ga_kab_gapi": "Garut",
+        "ga_prov_gapi": "Jawa Barat",
+    }
+    ruang = {
+        "ga_code": "RUA",
+        "ga_nama_gapi": "Ruang",
+        "ga_status": 1,
+        "ga_kab_gapi": "Sitaro",
+        "ga_prov_gapi": "Sulawesi Utara",
+    }
+    catalog = [merapi, guntur, ruang]
+
+    # J13: "Guntur terdengar keras tadi malam" is thunder/weather -> OUT_OF_SCOPE, never Gunung Guntur
+    assert detect_volcano_codes("Guntur terdengar keras tadi malam", catalog) is None
+    assert detect_volcano_codes("Bagaimana status Gunung Guntur?", catalog) == ["GUN"]
+
+    with patch("services.agent_router.get_mount_code", return_value=catalog), patch(
+        "services.agent_router.model_chat", side_effect=AssertionError("Thunder must be deterministic OUT_OF_SCOPE"),
+    ):
+        j13 = AgentRouter.route_and_execute(
+            "Guntur terdengar keras tadi malam",
+            history="user: status Gunung Salak\nassistant: Status aktivitas Gunung Salak: Level I (Normal).",
+        )
+        assert j13["intent"] == "OUT_OF_SCOPE"
+        assert "di luar layanan" in j13["output"].lower()
+        assert "Gunung Guntur" not in j13["output"]
+
+    # J10: "Ada ruang evakuasi di dekat Merapi?" must detect ONLY Merapi (never Ruang!) and address evacuation directly
+    assert detect_volcano_codes("Ada ruang evakuasi di dekat Merapi?", catalog) == ["MER"]
+    assert detect_volcano_codes("Gunung Ruang erupsi terakhir", catalog) == ["RUA"]
+
+    with patch("services.agent_router.get_mount_code", return_value=catalog), patch(
+        "services.agent_router.get_volcano_var_data", return_value=REPORT,
+    ), patch("services.agent_router.get_volcano_eruptions_by_code", return_value=[]), patch(
+        "services.agent_router.model_chat", side_effect=AssertionError("Evacuation response must be deterministic"),
+    ):
+        j10 = AgentRouter.route_and_execute("Ada ruang evakuasi di dekat Merapi?")
+        assert j10["intent"] == "VOLCANO_STATUS"
+        assert j10["entity"] == "Merapi"
+        assert "Ruang & Jalur Evakuasi Gunung Merapi" in j10["output"]
+        assert "BPBD" in j10["output"]
+        assert "tidak memuat daftar alamat fisik ruang evakuasi" in j10["output"]
+        assert "Level III (Siaga)" in j10["output"]
+        assert "Rekomendasi Resmi PVMBG" in j10["output"]
+
+    # M5: Silent voice notes & Whisper hallucinations ("Thank you.", "Thank you for watching!") must be rejected
+    assert filter_whisper_transcription({"text": "Thank you."}) == ""
+    assert filter_whisper_transcription({
+        "text": " Thank you for watching!",
+        "duration": 4.0,
+        "segments": [{"text": " Thank you for watching!", "start": 0.0, "end": 29.98, "avg_logprob": -0.43, "no_speech_prob": 0.30}],
+    }) == ""
+    assert filter_whisper_transcription({
+        "text": "Terima kasih.",
+        "duration": 5.0,
+        "segments": [{"text": "Terima kasih.", "start": 0.0, "end": 5.0, "avg_logprob": -0.78, "no_speech_prob": 0.82}],
+    }) == ""
+    # Genuine clear speech (Indonesian & regional) must pass through untouched
+    assert filter_whisper_transcription({
+        "text": "Bagaimana status Gunung Merapi?",
+        "duration": 3.2,
+        "segments": [{"text": "Bagaimana status Gunung Merapi?", "start": 0.0, "end": 3.1, "avg_logprob": -0.18, "no_speech_prob": 0.04}],
+    }) == "Bagaimana status Gunung Merapi?"
+    assert filter_whisper_transcription({
+        "text": "Terima kasih",
+        "duration": 1.6,
+        "segments": [{"text": "Terima kasih", "start": 0.0, "end": 1.5, "avg_logprob": -0.15, "no_speech_prob": 0.05}],
+    }) == "Terima kasih"
+
+    # Pure silent PCM WAV detected locally
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(16000)
+        wf.writeframes(b"\x00\x00" * 16000)
+    assert _is_silent_wav(buf.getvalue()) is True
