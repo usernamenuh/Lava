@@ -2,6 +2,13 @@
 
 LAVA adalah asisten informasi kebencanaan geologi melalui WhatsApp. LAVA mengambil data dan rekomendasi resmi dari MAGMA Indonesia (PVMBG, Badan Geologi) sekaligus memadukannya dengan **Knowledge Base (RAG)** dokumen resmi yang dikelola admin untuk menjawab pertanyaan tentang gunung api, gempa bumi, tsunami, gerakan tanah, serta prosedur evakuasi dan mitigasi. Dashboard admin menampilkan pemantauan bencana, lokasi terdaftar, riwayat peringatan, laporan warga, performa AI, dan pengelolaan Knowledge Base lengkap dengan pratinjau penanda teks merah (*bounding box*).
 
+## Coba LAVA
+
+| Akses | Tautan | Penggunaan |
+| :-- | :-- | :-- |
+| Chatbot WhatsApp | [0812 3503 8988](https://wa.me/6281235038988?text=%2Fhelp) | Buka percakapan dan kirim `/help`, lalu tanyakan informasi kebencanaan. |
+| Dashboard admin | [Buka dashboard LAVA](https://lava-frontend-production.up.railway.app) | Masuk dengan akun admin untuk mengelola layanan dan meninjau laporan warga. |
+
 ## Video demo, panduan instalasi, dan presentasi
 
 | Materi | Tautan | Ringkasan isi |
@@ -333,6 +340,7 @@ Pembagian tanggung jawab dan cara evaluasi dijelaskan di [bagian G project plan]
 
 ## Dokumen proyek
 
+- [Deploy ke Railway](docs/DEPLOY_RAILWAY.md) untuk pengaturan service, volume, jaringan privat, dan verifikasi WhatsApp.
 - **Video & Presentasi:** [Video Demo Final (Google Drive)](https://drive.google.com/file/d/1sJ56xw4jo2CM96yBwWqOmksKFawtS_5f/view?usp=sharing) · [Video Panduan Instalasi (Google Drive)](https://drive.google.com/file/d/1B142wdWiqvR9-bfVvYV8jITMUSw0kQpE/view?usp=sharing) · [Pitch Deck PowerPoint (`.pptx`)](docs/LAVA_Pitch_Deck_Hackathon_2026.pptx) · [Pitch Deck PDF](docs/LAVA_Pitch_Deck_Hackathon_2026.pdf).
 - [User Guide (Google Docs)](https://docs.google.com/document/d/1Rf3o6DkxIOxA4_0YzC_ypXyb4ASplJI0vabrWOcEAAA/edit) · [Versi Markdown di repo](docs/USER_GUIDE.md) untuk panduan lengkap Panel Admin Web, Knowledge Base & garis merah, Chatbot WhatsApp (`/doc`, Voice Note, bahasa daerah, lokasi, `/laporan`), dan Admin WhatsApp (`/login`).
 - [Project plan](https://docs.google.com/document/d/1bgxa3r0NJoCdaTehCjqQybehDrG8f3Fw7OTmEzjk_9g/edit?tab=t.0) untuk tujuan, pembagian kerja, dan rencana pelaksanaan.

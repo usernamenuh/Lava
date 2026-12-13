@@ -29,8 +29,32 @@ from services.whisper_transcriber import (
     validate_audio_bytes,
     validate_base64_audio_payload,
 )
+from services.evolution_client import EvolutionClient
+import httpx
 
 AUTH_HEADERS = {"Authorization": f"Bearer {settings.MS_KEY or 'test-lava-ms-key'}"}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("secret", ["", "unit-test-webhook-secret"])
+async def test_configure_webhook_sends_secret_without_returning_it(secret):
+    client = AsyncMock()
+    client.post.return_value = httpx.Response(200, json={
+        "enabled": True,
+        "headers": {"x-webhook-secret": secret},
+        "webhook": {"headers": {"x-webhook-secret": secret}},
+    })
+    with patch.object(settings, "WEBHOOK_SECRET", secret), patch(
+        "services.evolution_client.httpx.AsyncClient",
+    ) as transport:
+        transport.return_value.__aenter__.return_value = client
+        result = await EvolutionClient().configure_webhook()
+    webhook = client.post.call_args.kwargs["json"]["webhook"]
+    assert webhook["byEvents"] is False and webhook["base64"] is False
+    assert webhook.get("headers", {}) == ({"x-webhook-secret": secret} if secret else {})
+    assert result["ok"] is True
+    assert "headers" not in result["data"]
+    assert "headers" not in result["data"]["webhook"]
 
 
 @pytest.fixture()

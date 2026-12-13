@@ -133,19 +133,26 @@ class EvolutionClient:
             "webhook": {
                 "enabled": True,
                 "url": target,
-                "webhookByEvents": False,
-                "webhookBase64": False,
+                "byEvents": False,
+                "base64": False,
                 "events": ["MESSAGES_UPSERT"],
             }
         }
+        if settings.WEBHOOK_SECRET:
+            payload["webhook"]["headers"] = {"x-webhook-secret": settings.WEBHOOK_SECRET}
         try:
             async with httpx.AsyncClient(timeout=15.0) as client:
                 resp = await client.post(url, headers=self._headers, json=payload)
                 if resp.status_code in (200, 201):
-                    return {"ok": True, "webhook_url": target, "data": resp.json()}
-                return {"ok": False, "status": resp.status_code, "error": resp.text[:300]}
+                    data = resp.json()
+                    if isinstance(data, dict):
+                        data.pop("headers", None)
+                        if isinstance(data.get("webhook"), dict):
+                            data["webhook"].pop("headers", None)
+                    return {"ok": True, "webhook_url": target, "data": data}
+                return {"ok": False, "status": resp.status_code, "error": "Evolution menolak konfigurasi webhook."}
         except Exception as exc:
-            return {"ok": False, "error": str(exc)}
+            return {"ok": False, "error": type(exc).__name__}
 
 
 evolution_client = EvolutionClient()

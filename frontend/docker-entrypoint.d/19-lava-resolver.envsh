@@ -1,0 +1,14 @@
+#!/bin/sh
+
+# Use the DNS server provided by Docker or the hosting platform.
+if [ -z "${LAVA_DNS_RESOLVER:-}" ]; then
+    LAVA_DNS_RESOLVER=$(awk '$1 == "nameserver" { print $2; exit }' /etc/resolv.conf)
+    if [ -z "$LAVA_DNS_RESOLVER" ]; then
+        echo "LAVA could not find a DNS resolver in /etc/resolv.conf" >&2
+        exit 1
+    fi
+    case "$LAVA_DNS_RESOLVER" in
+        *:*) LAVA_DNS_RESOLVER="[$LAVA_DNS_RESOLVER]" ;;
+    esac
+fi
+export LAVA_DNS_RESOLVER

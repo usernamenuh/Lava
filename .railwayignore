@@ -1,0 +1,16 @@
+.git/
+**/.env
+**/.env.*
+!**/.env.example
+**/node_modules/
+**/dist/
+**/__pycache__/
+**/.pytest_cache/
+**/*.db
+**/*.sqlite3
+**/*.log
+backend/storage/
+storage/
+Audio/
+audio/
+docs/Vid/
