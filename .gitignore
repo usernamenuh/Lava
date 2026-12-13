@@ -29,4 +29,5 @@ Thumbs.db
 
 # Large local demo video / audio renders (hosted externally, >100 MB)
 Audio/
+audio/
 docs/Vid/

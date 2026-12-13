@@ -2,6 +2,14 @@
 
 LAVA adalah asisten informasi kebencanaan geologi melalui WhatsApp. LAVA mengambil data dan rekomendasi resmi dari MAGMA Indonesia (PVMBG, Badan Geologi) sekaligus memadukannya dengan **Knowledge Base (RAG)** dokumen resmi yang dikelola admin untuk menjawab pertanyaan tentang gunung api, gempa bumi, tsunami, gerakan tanah, serta prosedur evakuasi dan mitigasi. Dashboard admin menampilkan pemantauan bencana, lokasi terdaftar, riwayat peringatan, laporan warga, performa AI, dan pengelolaan Knowledge Base lengkap dengan pratinjau penanda teks merah (*bounding box*).
 
+## Video demo, panduan instalasi, dan presentasi
+
+| Materi | Tautan | Ringkasan isi |
+| :-- | :-- | :-- |
+| **Video Demo Final** | [Tonton di Google Drive](https://drive.google.com/file/d/1sJ56xw4jo2CM96yBwWqOmksKFawtS_5f/view?usp=sharing) | Latar belakang survei, demo lengkap Chatbot WhatsApp (MAGMA API, 13 bahasa daerah, Voice Note, peringatan lokasi, `/laporan`, `/doc` RAG, `/login` admin WA), Dashboard Admin & garis merah, arsitektur 15 komponen, dan keamanan. |
+| **Video Panduan Instalasi** | [Tonton di Google Drive](https://drive.google.com/file/d/1B142wdWiqvR9-bfVvYV8jITMUSw0kQpE/view?usp=sharing) | Panduan langkah demi langkah menjalankan LAVA dari nol menggunakan AI coding agent (`AGENTS.md`), konfigurasi `.env`, API key Groq, 6 container Docker, Evolution API Manager (instance & QR WhatsApp), hingga webhook Swagger. |
+| **Slide Presentasi (Pitch Deck)** | [Unduh PowerPoint (`.pptx`)](docs/LAVA_Pitch_Deck_Hackathon_2026.pptx) · [Lihat PDF](docs/LAVA_Pitch_Deck_Hackathon_2026.pdf) | Deck presentasi 12 slide visual berisi masalah & survei, integrasi 7 endpoint MAGMA, 13 bahasa daerah & akses suara, peringatan lokasi, RAG garis merah, arsitektur 2 jalur, hasil uji QA & keamanan, rencana integrasi BMKG, dan profil tim. |
+
 ## Masalah yang diselesaikan
 
 Saat terjadi bencana geologi, warga perlu tahu di mana mencari informasi resmi dan tindakan apa yang dianjurkan untuk wilayah mereka.
@@ -226,7 +234,7 @@ Rincian lengkap bahasa daerah yang tersedia dan belum tersedia, metode pengujian
 
 ## Mulai di sini
 
-Kami menyarankan menginstal dan menjalankan LAVA menggunakan **AI coding agent** (Antigravity, Codex, Cursor, Claude Code, GitHub Copilot, atau Gemini CLI) dengan mengikuti panduan [`AGENTS.md`](AGENTS.md). Cukup buka repositori ini di editor AI Anda lalu minta agen menyiapkan dan menjalankan LAVA agar konfigurasi `.env`, Docker Compose, pembuatan API key Groq, pembuatan instance Evolution API, serta penautan WhatsApp dipandu langkah demi langkah secara aman.
+Kami menyarankan menginstal dan menjalankan LAVA menggunakan **AI coding agent** (Antigravity, Codex, Cursor, Claude Code, GitHub Copilot, atau Gemini CLI) dengan mengikuti panduan [`AGENTS.md`](AGENTS.md) atau menonton [Video Panduan Instalasi](https://drive.google.com/file/d/1B142wdWiqvR9-bfVvYV8jITMUSw0kQpE/view?usp=sharing). Cukup buka repositori ini di editor AI Anda lalu minta agen menyiapkan dan menjalankan LAVA agar konfigurasi `.env`, Docker Compose, pembuatan API key Groq, pembuatan instance Evolution API, serta penautan WhatsApp dipandu langkah demi langkah secara aman.
 
 Jika ingin melakukan instalasi secara manual, ikuti urutan berikut:
 
@@ -291,7 +299,7 @@ LAVA menerapkan pengendalian keamanan menyeluruh sesuai ketentuan MAGMA API Hack
 - **Hasil pemindaian kerentanan dependensi (12 Desember 2026):**
   - **Backend (`pip-audit`):** **0 kerentanan** pada 70 paket Python terpasang (termasuk seluruh pustaka RAG: `pypdf`, `pdfplumber`, `python-docx`, `rank-bm25`; setelah pembaruan `pip 26.3.1`, `setuptools 84.2.1`, dan penghapusan `deep-translator` `PYSEC-2022-252`).
   - **Frontend (`npm audit`):** **0 kerentanan** pada 528 dependensi (`122` produksi termasuk `pdfjs-dist 6.5.438`, `394` pengembangan).
-  - **Pengujian otomatis:** **157/157** tes backend lulus (termasuk [`backend/tests/test_security.py`](backend/tests/test_security.py) dan [`backend/tests/test_rag_and_wa_admin.py`](backend/tests/test_rag_and_wa_admin.py)) dan **13/13** tes frontend lulus (0 galat TypeScript).
+  - **Pengujian otomatis:** **159/159** tes backend lulus (termasuk [`backend/tests/test_security.py`](backend/tests/test_security.py) dan [`backend/tests/test_rag_and_wa_admin.py`](backend/tests/test_rag_and_wa_admin.py)) dan **13/13** tes frontend lulus (0 galat TypeScript).
 
 ## Penggunaan asisten AI
 
@@ -308,7 +316,7 @@ Tim Do'a Ibu Luar Biasa bertanggung jawab penuh atas seluruh kode sumber, kebena
 
 - [`backend/`](backend/) berisi FastAPI, layanan integrasi, model database, dan tes Python. Lihat [README backend](backend/README.md) untuk alur pemrosesan, konfigurasi, dan endpoint.
 - [`frontend/`](frontend/) berisi dashboard admin, klien API, dan tes frontend.
-- [`docs/`](docs/) menyimpan [panduan penggunaan (User Guide)](docs/USER_GUIDE.md), [kemampuan 13 bahasa daerah & hasil pengujian](docs/BAHASA_DAERAH.md), [dokumen keamanan & hasil audit](docs/SECURITY.md), [panduan menjalankan](docs/CARA_MENJALANKAN.md), [dokumen uji RAG](docs/Test-RAG/), [diagram alur sistem](docs/Alur%20Sistem%20Keseluruhan.png), dan [diagram per fitur](docs/flowcharts/).
+- [`docs/`](docs/) menyimpan [slide presentasi (`.pptx`)](docs/LAVA_Pitch_Deck_Hackathon_2026.pptx) dan [versi PDF](docs/LAVA_Pitch_Deck_Hackathon_2026.pdf), [panduan penggunaan (User Guide)](docs/USER_GUIDE.md), [kemampuan 13 bahasa daerah & hasil pengujian](docs/BAHASA_DAERAH.md), [dokumen keamanan & hasil audit](docs/SECURITY.md), [panduan menjalankan](docs/CARA_MENJALANKAN.md), [dokumen uji RAG](docs/Test-RAG/), [diagram alur sistem](docs/Alur%20Sistem%20Keseluruhan.png), dan [diagram per fitur](docs/flowcharts/).
 - [`docker-compose.yml`](docker-compose.yml) mendefinisikan layanan, port, jaringan, dan volume.
 - [`AGENTS.md`](AGENTS.md) berisi panduan operasional standar bagi AI coding agent (setup Docker, pembuatan instance Evolution API, pemasangan API key Groq, aturan keamanan, dan perintah pengujian).
 
@@ -325,6 +333,7 @@ Pembagian tanggung jawab dan cara evaluasi dijelaskan di [bagian G project plan]
 
 ## Dokumen proyek
 
+- **Video & Presentasi:** [Video Demo Final (Google Drive)](https://drive.google.com/file/d/1sJ56xw4jo2CM96yBwWqOmksKFawtS_5f/view?usp=sharing) · [Video Panduan Instalasi (Google Drive)](https://drive.google.com/file/d/1B142wdWiqvR9-bfVvYV8jITMUSw0kQpE/view?usp=sharing) · [Pitch Deck PowerPoint (`.pptx`)](docs/LAVA_Pitch_Deck_Hackathon_2026.pptx) · [Pitch Deck PDF](docs/LAVA_Pitch_Deck_Hackathon_2026.pdf).
 - [User Guide (Google Docs)](https://docs.google.com/document/d/1Rf3o6DkxIOxA4_0YzC_ypXyb4ASplJI0vabrWOcEAAA/edit) · [Versi Markdown di repo](docs/USER_GUIDE.md) untuk panduan lengkap Panel Admin Web, Knowledge Base & garis merah, Chatbot WhatsApp (`/doc`, Voice Note, bahasa daerah, lokasi, `/laporan`), dan Admin WhatsApp (`/login`).
 - [Project plan](https://docs.google.com/document/d/1bgxa3r0NJoCdaTehCjqQybehDrG8f3Fw7OTmEzjk_9g/edit?tab=t.0) untuk tujuan, pembagian kerja, dan rencana pelaksanaan.
 - [PRD](https://docs.google.com/document/d/19YrKej3zWRTxXrNa24DXYgdDeJCq0PYgfmLHkqKDBUM/edit?tab=t.0) untuk kebutuhan pengguna, ruang lingkup fitur, dan kriteria penerimaan.
