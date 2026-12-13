@@ -1,0 +1,619 @@
+﻿Kelompok,Komponen,Versi/tag,Hubungan,Lisensi/ketentuan,Sumber,Dasar pencatatan,Catatan
+API,Google Gemini,Sesuai konfigurasi,komponen/layanan/aset,Ketentuan Google APIs dan Gemini API,https://ai.google.dev/gemini-api/terms,Kode dan konfigurasi proyek atau keterangan tim,Provider opsional
+API,Groq / Whisper,Model sesuai konfigurasi,komponen/layanan/aset,Ketentuan layanan Groq dan lisensi model terkait,https://groq.com/terms-of-use/,Kode dan konfigurasi proyek atau keterangan tim,Akses melalui API; periksa model yang dipakai
+API,Microsoft Edge TTS,Layanan daring,komponen/layanan/aset,Ketentuan Microsoft untuk layanan yang diakses,https://www.microsoft.com/servicesagreement,Kode dan konfigurasi proyek atau keterangan tim,Lisensi paket edge-tts tercatat terpisah
+API,OpenRouter,Sesuai konfigurasi,komponen/layanan/aset,Ketentuan OpenRouter dan penyedia model,https://openrouter.ai/terms,Kode dan konfigurasi proyek atau keterangan tim,Provider opsional
+Aset,"Logo, gambar, ilustrasi, musik dan rekaman",Perlu konfirmasi tim,komponen/layanan/aset,Asal dan dasar izin perlu dilengkapi,,Kode dan konfigurasi proyek atau keterangan tim,Remotion/Three.js/HyperFrames merupakan alat; asal aset media diperiksa tersendiri
+Data,MAGMA Indonesia / PVMBG,Akses kompetisi,komponen/layanan/aset,Ketentuan pemilik API/data dan kompetisi,https://magma.esdm.go.id/,Kode dan konfigurasi proyek atau keterangan tim,"Atribusi MAGMA Indonesia, PVMBG dan waktu laporan"
+Data,OpenStreetMap,Layanan daring,komponen/layanan/aset,ODbL untuk data; ketentuan tile terpisah,https://www.openstreetmap.org/copyright,Kode dan konfigurasi proyek atau keterangan tim,Pertahankan atribusi peta; https://operations.osmfoundation.org/policies/tiles/
+Dokumen,Materi Knowledge Base yang diserahkan,Sesuai berkas serah terima,komponen/layanan/aset,Lisensi/izin tiap dokumen sumber,,Kode dan konfigurasi proyek atau keterangan tim,"Cantumkan judul, penerbit, sumber dan dasar izin setiap materi yang dimasukkan"
+Layanan,Evolution API,2.3.7,komponen/layanan/aset,Apache-2.0 dengan ketentuan tambahan,https://github.com/EvolutionAPI/evolution-api/blob/2.3.7/LICENSE,Kode dan konfigurasi proyek atau keterangan tim,Pertahankan logo/copyright Manager serta pemberitahuan penggunaan Evolution dalam dokumentasi
+Layanan,Nginx,1.28-alpine,komponen/layanan/aset,BSD-2-Clause,https://nginx.org/LICENSE,Kode dan konfigurasi proyek atau keterangan tim,Server frontend
+Layanan,PostgreSQL,15,komponen/layanan/aset,PostgreSQL License,https://www.postgresql.org/about/licence/,Kode dan konfigurasi proyek atau keterangan tim,Dua database
+Layanan,Redis,7-alpine,komponen/layanan/aset,"Lisensi sesuai minor image; 7.2 BSD-3-Clause, 7.4 RSALv2/SSPLv1",https://redis.io/legal/licenses/,Kode dan konfigurasi proyek atau keterangan tim,Minor/digest image perlu dicatat pada versi serah terima
+npm,@acemir/cssom,0.9.33,transitif,MIT,https://www.npmjs.com/package/@acemir/cssom/v/0.9.33,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@asamuzakjp/css-color,5.1.11,transitif,MIT,https://www.npmjs.com/package/@asamuzakjp/css-color/v/5.1.11,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@asamuzakjp/dom-selector,6.8.1,transitif,MIT,https://www.npmjs.com/package/@asamuzakjp/dom-selector/v/6.8.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@asamuzakjp/generational-cache,1.0.1,transitif,MIT,https://www.npmjs.com/package/@asamuzakjp/generational-cache/v/1.0.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@asamuzakjp/nwsapi,2.3.9,transitif,MIT,https://www.npmjs.com/package/@asamuzakjp/nwsapi/v/2.3.9,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@axe-core/playwright,4.14.1,langsung,MPL-2.0,https://www.npmjs.com/package/@axe-core/playwright/v/4.14.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@babel/code-frame,7.29.17,transitif,MIT,https://www.npmjs.com/package/@babel/code-frame/v/7.29.17,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@babel/compat-data,7.29.17,transitif,MIT,https://www.npmjs.com/package/@babel/compat-data/v/7.29.17,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@babel/core,7.29.17,transitif,MIT,https://www.npmjs.com/package/@babel/core/v/7.29.17,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@babel/generator,7.29.17,transitif,MIT,https://www.npmjs.com/package/@babel/generator/v/7.29.17,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@babel/helper-compilation-targets,7.29.17,transitif,MIT,https://www.npmjs.com/package/@babel/helper-compilation-targets/v/7.29.17,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@babel/helper-globals,7.29.17,transitif,MIT,https://www.npmjs.com/package/@babel/helper-globals/v/7.29.17,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@babel/helper-module-imports,7.29.17,transitif,MIT,https://www.npmjs.com/package/@babel/helper-module-imports/v/7.29.17,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@babel/helper-module-transforms,7.29.17,transitif,MIT,https://www.npmjs.com/package/@babel/helper-module-transforms/v/7.29.17,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@babel/helper-plugin-utils,7.29.17,transitif,MIT,https://www.npmjs.com/package/@babel/helper-plugin-utils/v/7.29.17,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@babel/helper-string-parser,7.29.17,transitif,MIT,https://www.npmjs.com/package/@babel/helper-string-parser/v/7.29.17,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@babel/helper-validator-identifier,7.29.17,transitif,MIT,https://www.npmjs.com/package/@babel/helper-validator-identifier/v/7.29.17,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@babel/helper-validator-option,7.29.17,transitif,MIT,https://www.npmjs.com/package/@babel/helper-validator-option/v/7.29.17,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@babel/helpers,7.29.17,transitif,MIT,https://www.npmjs.com/package/@babel/helpers/v/7.29.17,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@babel/parser,7.29.18,transitif,MIT,https://www.npmjs.com/package/@babel/parser/v/7.29.18,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@babel/plugin-transform-react-jsx-self,7.29.7,transitif,MIT,https://www.npmjs.com/package/@babel/plugin-transform-react-jsx-self/v/7.29.7,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@babel/plugin-transform-react-jsx-source,7.29.7,transitif,MIT,https://www.npmjs.com/package/@babel/plugin-transform-react-jsx-source/v/7.29.7,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@babel/runtime,7.29.17,transitif,MIT,https://www.npmjs.com/package/@babel/runtime/v/7.29.17,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@babel/template,7.29.17,transitif,MIT,https://www.npmjs.com/package/@babel/template/v/7.29.17,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@babel/traverse,7.29.18,transitif,MIT,https://www.npmjs.com/package/@babel/traverse/v/7.29.18,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@babel/types,7.29.18,transitif,MIT,https://www.npmjs.com/package/@babel/types/v/7.29.18,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@bramus/specificity,2.4.5,transitif,MIT,https://www.npmjs.com/package/@bramus/specificity/v/2.4.5,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@csstools/color-helpers,6.1.3,transitif,MIT-0,https://www.npmjs.com/package/@csstools/color-helpers/v/6.1.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@csstools/css-calc,3.4.4,transitif,MIT,https://www.npmjs.com/package/@csstools/css-calc/v/3.4.4,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@csstools/css-color-parser,4.2.8,transitif,MIT,https://www.npmjs.com/package/@csstools/css-color-parser/v/4.2.8,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@csstools/css-parser-algorithms,4.0.3,transitif,MIT,https://www.npmjs.com/package/@csstools/css-parser-algorithms/v/4.0.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@csstools/css-syntax-patches-for-csstree,1.1.17,transitif,MIT-0,https://www.npmjs.com/package/@csstools/css-syntax-patches-for-csstree/v/1.1.17,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@csstools/css-tokenizer,4.0.3,transitif,MIT,https://www.npmjs.com/package/@csstools/css-tokenizer/v/4.0.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@emnapi/core,1.11.3,transitif,MIT,https://www.npmjs.com/package/@emnapi/core/v/1.11.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@emnapi/runtime,1.11.3,transitif,MIT,https://www.npmjs.com/package/@emnapi/runtime/v/1.11.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@emnapi/wasi-threads,1.2.3,transitif,MIT,https://www.npmjs.com/package/@emnapi/wasi-threads/v/1.2.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@esbuild/aix-ppc64,0.28.2,transitif,MIT,https://www.npmjs.com/package/@esbuild/aix-ppc64/v/0.28.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@esbuild/android-arm,0.28.2,transitif,MIT,https://www.npmjs.com/package/@esbuild/android-arm/v/0.28.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@esbuild/android-arm64,0.28.2,transitif,MIT,https://www.npmjs.com/package/@esbuild/android-arm64/v/0.28.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@esbuild/android-x64,0.28.2,transitif,MIT,https://www.npmjs.com/package/@esbuild/android-x64/v/0.28.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@esbuild/darwin-arm64,0.28.2,transitif,MIT,https://www.npmjs.com/package/@esbuild/darwin-arm64/v/0.28.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@esbuild/darwin-x64,0.28.2,transitif,MIT,https://www.npmjs.com/package/@esbuild/darwin-x64/v/0.28.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@esbuild/freebsd-arm64,0.28.2,transitif,MIT,https://www.npmjs.com/package/@esbuild/freebsd-arm64/v/0.28.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@esbuild/freebsd-x64,0.28.2,transitif,MIT,https://www.npmjs.com/package/@esbuild/freebsd-x64/v/0.28.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@esbuild/linux-arm,0.28.2,transitif,MIT,https://www.npmjs.com/package/@esbuild/linux-arm/v/0.28.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@esbuild/linux-arm64,0.28.2,transitif,MIT,https://www.npmjs.com/package/@esbuild/linux-arm64/v/0.28.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@esbuild/linux-ia32,0.28.2,transitif,MIT,https://www.npmjs.com/package/@esbuild/linux-ia32/v/0.28.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@esbuild/linux-loong64,0.28.2,transitif,MIT,https://www.npmjs.com/package/@esbuild/linux-loong64/v/0.28.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@esbuild/linux-mips64el,0.28.2,transitif,MIT,https://www.npmjs.com/package/@esbuild/linux-mips64el/v/0.28.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@esbuild/linux-ppc64,0.28.2,transitif,MIT,https://www.npmjs.com/package/@esbuild/linux-ppc64/v/0.28.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@esbuild/linux-riscv64,0.28.2,transitif,MIT,https://www.npmjs.com/package/@esbuild/linux-riscv64/v/0.28.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@esbuild/linux-s390x,0.28.2,transitif,MIT,https://www.npmjs.com/package/@esbuild/linux-s390x/v/0.28.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@esbuild/linux-x64,0.28.2,transitif,MIT,https://www.npmjs.com/package/@esbuild/linux-x64/v/0.28.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@esbuild/netbsd-arm64,0.28.2,transitif,MIT,https://www.npmjs.com/package/@esbuild/netbsd-arm64/v/0.28.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@esbuild/netbsd-x64,0.28.2,transitif,MIT,https://www.npmjs.com/package/@esbuild/netbsd-x64/v/0.28.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@esbuild/openbsd-arm64,0.28.2,transitif,MIT,https://www.npmjs.com/package/@esbuild/openbsd-arm64/v/0.28.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@esbuild/openbsd-x64,0.28.2,transitif,MIT,https://www.npmjs.com/package/@esbuild/openbsd-x64/v/0.28.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@esbuild/openharmony-arm64,0.28.2,transitif,MIT,https://www.npmjs.com/package/@esbuild/openharmony-arm64/v/0.28.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@esbuild/sunos-x64,0.28.2,transitif,MIT,https://www.npmjs.com/package/@esbuild/sunos-x64/v/0.28.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@esbuild/win32-arm64,0.28.2,transitif,MIT,https://www.npmjs.com/package/@esbuild/win32-arm64/v/0.28.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@esbuild/win32-ia32,0.28.2,transitif,MIT,https://www.npmjs.com/package/@esbuild/win32-ia32/v/0.28.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@esbuild/win32-x64,0.28.2,transitif,MIT,https://www.npmjs.com/package/@esbuild/win32-x64/v/0.28.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@eslint-community/eslint-utils,4.10.1,transitif,MIT,https://www.npmjs.com/package/@eslint-community/eslint-utils/v/4.10.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@eslint-community/regexpp,4.12.4,transitif,MIT,https://www.npmjs.com/package/@eslint-community/regexpp/v/4.12.4,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@eslint/config-array,0.21.2,transitif,Apache-2.0,https://www.npmjs.com/package/@eslint/config-array/v/0.21.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@eslint/config-helpers,0.4.2,transitif,Apache-2.0,https://www.npmjs.com/package/@eslint/config-helpers/v/0.4.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@eslint/core,0.17.0,transitif,Apache-2.0,https://www.npmjs.com/package/@eslint/core/v/0.17.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@eslint/eslintrc,3.3.7,transitif,MIT,https://www.npmjs.com/package/@eslint/eslintrc/v/3.3.7,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@eslint/js,9.39.5,langsung,MIT,https://www.npmjs.com/package/@eslint/js/v/9.39.5,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@eslint/object-schema,2.1.7,transitif,Apache-2.0,https://www.npmjs.com/package/@eslint/object-schema/v/2.1.7,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@eslint/plugin-kit,0.4.1,transitif,Apache-2.0,https://www.npmjs.com/package/@eslint/plugin-kit/v/0.4.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@exodus/bytes,1.16.0,transitif,MIT,https://www.npmjs.com/package/@exodus/bytes/v/1.16.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@fontsource-variable/inter,5.3.1,langsung,OFL-1.1,https://www.npmjs.com/package/@fontsource-variable/inter/v/5.3.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@fontsource-variable/jetbrains-mono,5.3.1,langsung,OFL-1.1,https://www.npmjs.com/package/@fontsource-variable/jetbrains-mono/v/5.3.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@hookform/resolvers,5.9.2,langsung,MIT,https://www.npmjs.com/package/@hookform/resolvers/v/5.9.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@humanfs/core,0.19.2,transitif,Apache-2.0,https://www.npmjs.com/package/@humanfs/core/v/0.19.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@humanfs/node,0.16.8,transitif,Apache-2.0,https://www.npmjs.com/package/@humanfs/node/v/0.16.8,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@humanfs/types,0.15.0,transitif,Apache-2.0,https://www.npmjs.com/package/@humanfs/types/v/0.15.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@humanwhocodes/module-importer,1.0.1,transitif,Apache-2.0,https://www.npmjs.com/package/@humanwhocodes/module-importer/v/1.0.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@humanwhocodes/retry,0.4.3,transitif,Apache-2.0,https://www.npmjs.com/package/@humanwhocodes/retry/v/0.4.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@inquirer/ansi,2.1.2,transitif,MIT,https://www.npmjs.com/package/@inquirer/ansi/v/2.1.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@inquirer/confirm,6.4.2,transitif,MIT,https://www.npmjs.com/package/@inquirer/confirm/v/6.4.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@inquirer/core,12.1.2,transitif,MIT,https://www.npmjs.com/package/@inquirer/core/v/12.1.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@inquirer/figures,2.1.1,transitif,MIT,https://www.npmjs.com/package/@inquirer/figures/v/2.1.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@inquirer/type,4.3.2,transitif,MIT,https://www.npmjs.com/package/@inquirer/type/v/4.3.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@isaacs/nonrecursive-glob-match,1.1.0,transitif,BlueOak-1.0.0,https://www.npmjs.com/package/@isaacs/nonrecursive-glob-match/v/1.1.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@jridgewell/gen-mapping,0.3.13,transitif,MIT,https://www.npmjs.com/package/@jridgewell/gen-mapping/v/0.3.13,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@jridgewell/remapping,2.3.5,transitif,MIT,https://www.npmjs.com/package/@jridgewell/remapping/v/2.3.5,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@jridgewell/resolve-uri,3.1.3,transitif,MIT,https://www.npmjs.com/package/@jridgewell/resolve-uri/v/3.1.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@jridgewell/sourcemap-codec,1.6.0,transitif,MIT,https://www.npmjs.com/package/@jridgewell/sourcemap-codec/v/1.6.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@jridgewell/trace-mapping,0.3.31,transitif,MIT,https://www.npmjs.com/package/@jridgewell/trace-mapping/v/0.3.31,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@mswjs/interceptors,0.41.9,transitif,MIT,https://www.npmjs.com/package/@mswjs/interceptors/v/0.41.9,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@napi-rs/canvas,1.2.1,transitif,MIT,https://www.npmjs.com/package/@napi-rs/canvas/v/1.2.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@napi-rs/canvas-android-arm64,1.2.1,transitif,MIT,https://www.npmjs.com/package/@napi-rs/canvas-android-arm64/v/1.2.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@napi-rs/canvas-darwin-arm64,1.2.1,transitif,MIT,https://www.npmjs.com/package/@napi-rs/canvas-darwin-arm64/v/1.2.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@napi-rs/canvas-darwin-x64,1.2.1,transitif,MIT,https://www.npmjs.com/package/@napi-rs/canvas-darwin-x64/v/1.2.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@napi-rs/canvas-linux-arm-gnueabihf,1.2.1,transitif,MIT,https://www.npmjs.com/package/@napi-rs/canvas-linux-arm-gnueabihf/v/1.2.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@napi-rs/canvas-linux-arm64-gnu,1.2.1,transitif,MIT,https://www.npmjs.com/package/@napi-rs/canvas-linux-arm64-gnu/v/1.2.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@napi-rs/canvas-linux-arm64-musl,1.2.1,transitif,MIT,https://www.npmjs.com/package/@napi-rs/canvas-linux-arm64-musl/v/1.2.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@napi-rs/canvas-linux-riscv64-gnu,1.2.1,transitif,MIT,https://www.npmjs.com/package/@napi-rs/canvas-linux-riscv64-gnu/v/1.2.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@napi-rs/canvas-linux-x64-gnu,1.2.1,transitif,MIT,https://www.npmjs.com/package/@napi-rs/canvas-linux-x64-gnu/v/1.2.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@napi-rs/canvas-linux-x64-musl,1.2.1,transitif,MIT,https://www.npmjs.com/package/@napi-rs/canvas-linux-x64-musl/v/1.2.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@napi-rs/canvas-win32-arm64-msvc,1.2.1,transitif,MIT,https://www.npmjs.com/package/@napi-rs/canvas-win32-arm64-msvc/v/1.2.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@napi-rs/canvas-win32-x64-msvc,1.2.1,transitif,MIT,https://www.npmjs.com/package/@napi-rs/canvas-win32-x64-msvc/v/1.2.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@napi-rs/wasm-runtime,1.2.2,transitif,MIT,https://www.npmjs.com/package/@napi-rs/wasm-runtime/v/1.2.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@open-draft/deferred-promise,2.2.0,transitif,MIT,https://www.npmjs.com/package/@open-draft/deferred-promise/v/2.2.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@open-draft/deferred-promise,3.0.0,transitif,MIT,https://www.npmjs.com/package/@open-draft/deferred-promise/v/3.0.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@open-draft/logger,0.3.0,transitif,MIT,https://www.npmjs.com/package/@open-draft/logger/v/0.3.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@open-draft/until,2.1.0,transitif,MIT,https://www.npmjs.com/package/@open-draft/until/v/2.1.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@playwright/test,1.65.2,langsung,Apache-2.0,https://www.npmjs.com/package/@playwright/test/v/1.65.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@radix-ui/react-compose-refs,1.1.7,transitif,MIT,https://www.npmjs.com/package/@radix-ui/react-compose-refs/v/1.1.7,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@radix-ui/react-context,1.3.2,transitif,MIT,https://www.npmjs.com/package/@radix-ui/react-context/v/1.3.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@radix-ui/react-dialog,1.3.4,langsung,MIT,https://www.npmjs.com/package/@radix-ui/react-dialog/v/1.3.4,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@radix-ui/react-dismissable-layer,1.2.4,transitif,MIT,https://www.npmjs.com/package/@radix-ui/react-dismissable-layer/v/1.2.4,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@radix-ui/react-focus-guards,1.2.2,transitif,MIT,https://www.npmjs.com/package/@radix-ui/react-focus-guards/v/1.2.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@radix-ui/react-focus-scope,1.3.4,transitif,MIT,https://www.npmjs.com/package/@radix-ui/react-focus-scope/v/1.3.4,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@radix-ui/react-id,1.1.6,transitif,MIT,https://www.npmjs.com/package/@radix-ui/react-id/v/1.1.6,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@radix-ui/react-portal,1.2.3,transitif,MIT,https://www.npmjs.com/package/@radix-ui/react-portal/v/1.2.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@radix-ui/react-presence,1.1.13,transitif,MIT,https://www.npmjs.com/package/@radix-ui/react-presence/v/1.1.13,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@radix-ui/react-primitive,2.2.3,transitif,MIT,https://www.npmjs.com/package/@radix-ui/react-primitive/v/2.2.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@radix-ui/react-slot,1.5.3,transitif,MIT,https://www.npmjs.com/package/@radix-ui/react-slot/v/1.5.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@radix-ui/react-use-callback-ref,1.1.7,transitif,MIT,https://www.npmjs.com/package/@radix-ui/react-use-callback-ref/v/1.1.7,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@radix-ui/react-use-controllable-state,1.3.3,transitif,MIT,https://www.npmjs.com/package/@radix-ui/react-use-controllable-state/v/1.3.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@radix-ui/react-use-effect-event,0.0.7,transitif,MIT,https://www.npmjs.com/package/@radix-ui/react-use-effect-event/v/0.0.7,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@radix-ui/react-use-layout-effect,1.1.6,transitif,MIT,https://www.npmjs.com/package/@radix-ui/react-use-layout-effect/v/1.1.6,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@radix-ui/utils,0.0.5,transitif,MIT,https://www.npmjs.com/package/@radix-ui/utils/v/0.0.5,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@reduxjs/toolkit,2.16.0,transitif,MIT,https://www.npmjs.com/package/@reduxjs/toolkit/v/2.16.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@rolldown/pluginutils,1.0.0-rc.3,transitif,MIT,https://www.npmjs.com/package/@rolldown/pluginutils/v/1.0.0-rc.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@rollup/rollup-android-arm-eabi,4.70.2,transitif,MIT,https://www.npmjs.com/package/@rollup/rollup-android-arm-eabi/v/4.70.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@rollup/rollup-android-arm64,4.70.2,transitif,MIT,https://www.npmjs.com/package/@rollup/rollup-android-arm64/v/4.70.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@rollup/rollup-android-x64,4.70.2,transitif,MIT,https://www.npmjs.com/package/@rollup/rollup-android-x64/v/4.70.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@rollup/rollup-darwin-arm64,4.70.2,transitif,MIT,https://www.npmjs.com/package/@rollup/rollup-darwin-arm64/v/4.70.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@rollup/rollup-darwin-x64,4.70.2,transitif,MIT,https://www.npmjs.com/package/@rollup/rollup-darwin-x64/v/4.70.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@rollup/rollup-freebsd-arm64,4.70.2,transitif,MIT,https://www.npmjs.com/package/@rollup/rollup-freebsd-arm64/v/4.70.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@rollup/rollup-freebsd-x64,4.70.2,transitif,MIT,https://www.npmjs.com/package/@rollup/rollup-freebsd-x64/v/4.70.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@rollup/rollup-linux-arm-gnueabihf,4.70.2,transitif,MIT,https://www.npmjs.com/package/@rollup/rollup-linux-arm-gnueabihf/v/4.70.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@rollup/rollup-linux-arm-musleabihf,4.70.2,transitif,MIT,https://www.npmjs.com/package/@rollup/rollup-linux-arm-musleabihf/v/4.70.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@rollup/rollup-linux-arm64-gnu,4.70.2,transitif,MIT,https://www.npmjs.com/package/@rollup/rollup-linux-arm64-gnu/v/4.70.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@rollup/rollup-linux-arm64-musl,4.70.2,transitif,MIT,https://www.npmjs.com/package/@rollup/rollup-linux-arm64-musl/v/4.70.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@rollup/rollup-linux-loong64-gnu,4.70.2,transitif,MIT,https://www.npmjs.com/package/@rollup/rollup-linux-loong64-gnu/v/4.70.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@rollup/rollup-linux-loong64-musl,4.70.2,transitif,MIT,https://www.npmjs.com/package/@rollup/rollup-linux-loong64-musl/v/4.70.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@rollup/rollup-linux-ppc64-gnu,4.70.2,transitif,MIT,https://www.npmjs.com/package/@rollup/rollup-linux-ppc64-gnu/v/4.70.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@rollup/rollup-linux-ppc64-musl,4.70.2,transitif,MIT,https://www.npmjs.com/package/@rollup/rollup-linux-ppc64-musl/v/4.70.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@rollup/rollup-linux-riscv64-gnu,4.70.2,transitif,MIT,https://www.npmjs.com/package/@rollup/rollup-linux-riscv64-gnu/v/4.70.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@rollup/rollup-linux-riscv64-musl,4.70.2,transitif,MIT,https://www.npmjs.com/package/@rollup/rollup-linux-riscv64-musl/v/4.70.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@rollup/rollup-linux-s390x-gnu,4.70.2,transitif,MIT,https://www.npmjs.com/package/@rollup/rollup-linux-s390x-gnu/v/4.70.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@rollup/rollup-linux-x64-gnu,4.70.2,transitif,MIT,https://www.npmjs.com/package/@rollup/rollup-linux-x64-gnu/v/4.70.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@rollup/rollup-linux-x64-musl,4.70.2,transitif,MIT,https://www.npmjs.com/package/@rollup/rollup-linux-x64-musl/v/4.70.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@rollup/rollup-openbsd-x64,4.70.2,transitif,MIT,https://www.npmjs.com/package/@rollup/rollup-openbsd-x64/v/4.70.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@rollup/rollup-openharmony-arm64,4.70.2,transitif,MIT,https://www.npmjs.com/package/@rollup/rollup-openharmony-arm64/v/4.70.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@rollup/rollup-win32-arm64-msvc,4.70.2,transitif,MIT,https://www.npmjs.com/package/@rollup/rollup-win32-arm64-msvc/v/4.70.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@rollup/rollup-win32-ia32-msvc,4.70.2,transitif,MIT,https://www.npmjs.com/package/@rollup/rollup-win32-ia32-msvc/v/4.70.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@rollup/rollup-win32-x64-gnu,4.70.2,transitif,MIT,https://www.npmjs.com/package/@rollup/rollup-win32-x64-gnu/v/4.70.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@rollup/rollup-win32-x64-msvc,4.70.2,transitif,MIT,https://www.npmjs.com/package/@rollup/rollup-win32-x64-msvc/v/4.70.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@standard-schema/spec,1.1.0,transitif,MIT,https://www.npmjs.com/package/@standard-schema/spec/v/1.1.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@standard-schema/utils,0.3.0,transitif,MIT,https://www.npmjs.com/package/@standard-schema/utils/v/0.3.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@tailwindcss/node,4.3.5,transitif,MIT,https://www.npmjs.com/package/@tailwindcss/node/v/4.3.5,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@tailwindcss/oxide,4.3.5,transitif,MIT,https://www.npmjs.com/package/@tailwindcss/oxide/v/4.3.5,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@tailwindcss/oxide-android-arm64,4.3.5,transitif,MIT,https://www.npmjs.com/package/@tailwindcss/oxide-android-arm64/v/4.3.5,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@tailwindcss/oxide-darwin-arm64,4.3.5,transitif,MIT,https://www.npmjs.com/package/@tailwindcss/oxide-darwin-arm64/v/4.3.5,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@tailwindcss/oxide-darwin-x64,4.3.5,transitif,MIT,https://www.npmjs.com/package/@tailwindcss/oxide-darwin-x64/v/4.3.5,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@tailwindcss/oxide-freebsd-x64,4.3.5,transitif,MIT,https://www.npmjs.com/package/@tailwindcss/oxide-freebsd-x64/v/4.3.5,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@tailwindcss/oxide-linux-arm-gnueabihf,4.3.5,transitif,MIT,https://www.npmjs.com/package/@tailwindcss/oxide-linux-arm-gnueabihf/v/4.3.5,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@tailwindcss/oxide-linux-arm64-gnu,4.3.5,transitif,MIT,https://www.npmjs.com/package/@tailwindcss/oxide-linux-arm64-gnu/v/4.3.5,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@tailwindcss/oxide-linux-arm64-musl,4.3.5,transitif,MIT,https://www.npmjs.com/package/@tailwindcss/oxide-linux-arm64-musl/v/4.3.5,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@tailwindcss/oxide-linux-x64-gnu,4.3.5,transitif,MIT,https://www.npmjs.com/package/@tailwindcss/oxide-linux-x64-gnu/v/4.3.5,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@tailwindcss/oxide-linux-x64-musl,4.3.5,transitif,MIT,https://www.npmjs.com/package/@tailwindcss/oxide-linux-x64-musl/v/4.3.5,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@tailwindcss/oxide-wasm32-wasi,4.3.5,transitif,MIT,https://www.npmjs.com/package/@tailwindcss/oxide-wasm32-wasi/v/4.3.5,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@tailwindcss/oxide-win32-arm64-msvc,4.3.5,transitif,MIT,https://www.npmjs.com/package/@tailwindcss/oxide-win32-arm64-msvc/v/4.3.5,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@tailwindcss/oxide-win32-x64-msvc,4.3.5,transitif,MIT,https://www.npmjs.com/package/@tailwindcss/oxide-win32-x64-msvc/v/4.3.5,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@tailwindcss/vite,4.3.5,langsung,MIT,https://www.npmjs.com/package/@tailwindcss/vite/v/4.3.5,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@tanstack/query-core,5.108.7,transitif,MIT,https://www.npmjs.com/package/@tanstack/query-core/v/5.108.7,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@tanstack/react-query,5.108.7,langsung,MIT,https://www.npmjs.com/package/@tanstack/react-query/v/5.108.7,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@tanstack/react-table,8.21.3,langsung,MIT,https://www.npmjs.com/package/@tanstack/react-table/v/8.21.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@tanstack/table-core,8.21.3,transitif,MIT,https://www.npmjs.com/package/@tanstack/table-core/v/8.21.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@testing-library/dom,10.4.2,transitif,MIT,https://www.npmjs.com/package/@testing-library/dom/v/10.4.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@testing-library/react,16.3.3,langsung,MIT,https://www.npmjs.com/package/@testing-library/react/v/16.3.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@testing-library/user-event,14.6.14,langsung,MIT,https://www.npmjs.com/package/@testing-library/user-event/v/14.6.14,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@tybys/wasm-util,0.10.3,transitif,MIT,https://www.npmjs.com/package/@tybys/wasm-util/v/0.10.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@types/aria-query,5.0.4,transitif,MIT,https://www.npmjs.com/package/@types/aria-query/v/5.0.4,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@types/babel__core,7.20.5,transitif,MIT,https://www.npmjs.com/package/@types/babel__core/v/7.20.5,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@types/babel__generator,7.27.0,transitif,MIT,https://www.npmjs.com/package/@types/babel__generator/v/7.27.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@types/babel__template,7.4.4,transitif,MIT,https://www.npmjs.com/package/@types/babel__template/v/7.4.4,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@types/babel__traverse,7.28.0,transitif,MIT,https://www.npmjs.com/package/@types/babel__traverse/v/7.28.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@types/chai,5.2.3,transitif,MIT,https://www.npmjs.com/package/@types/chai/v/5.2.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@types/d3-array,3.2.2,transitif,MIT,https://www.npmjs.com/package/@types/d3-array/v/3.2.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@types/d3-color,3.1.3,transitif,MIT,https://www.npmjs.com/package/@types/d3-color/v/3.1.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@types/d3-ease,3.0.2,transitif,MIT,https://www.npmjs.com/package/@types/d3-ease/v/3.0.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@types/d3-interpolate,3.0.4,transitif,MIT,https://www.npmjs.com/package/@types/d3-interpolate/v/3.0.4,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@types/d3-path,3.1.1,transitif,MIT,https://www.npmjs.com/package/@types/d3-path/v/3.1.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@types/d3-scale,4.0.9,transitif,MIT,https://www.npmjs.com/package/@types/d3-scale/v/4.0.9,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@types/d3-shape,3.2.0,transitif,MIT,https://www.npmjs.com/package/@types/d3-shape/v/3.2.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@types/d3-time,3.0.4,transitif,MIT,https://www.npmjs.com/package/@types/d3-time/v/3.0.4,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@types/d3-timer,3.0.2,transitif,MIT,https://www.npmjs.com/package/@types/d3-timer/v/3.0.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@types/deep-eql,4.0.2,transitif,MIT,https://www.npmjs.com/package/@types/deep-eql/v/4.0.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@types/estree,1.0.11,transitif,MIT,https://www.npmjs.com/package/@types/estree/v/1.0.11,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@types/geojson,7946.0.16,transitif,MIT,https://www.npmjs.com/package/@types/geojson/v/7946.0.16,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@types/json-schema,7.0.15,transitif,MIT,https://www.npmjs.com/package/@types/json-schema/v/7.0.15,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@types/leaflet,1.9.23,langsung,MIT,https://www.npmjs.com/package/@types/leaflet/v/1.9.23,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@types/node,24.19.4,langsung,MIT,https://www.npmjs.com/package/@types/node/v/24.19.4,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@types/react,19.3.3,langsung,MIT,https://www.npmjs.com/package/@types/react/v/19.3.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@types/react-dom,19.3.0,langsung,MIT,https://www.npmjs.com/package/@types/react-dom/v/19.3.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@types/set-cookie-parser,2.4.10,transitif,MIT,https://www.npmjs.com/package/@types/set-cookie-parser/v/2.4.10,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@types/statuses,2.0.6,transitif,MIT,https://www.npmjs.com/package/@types/statuses/v/2.0.6,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@types/use-sync-external-store,0.0.6,transitif,MIT,https://www.npmjs.com/package/@types/use-sync-external-store/v/0.0.6,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@typescript-eslint/eslint-plugin,8.75.0,transitif,MIT,https://www.npmjs.com/package/@typescript-eslint/eslint-plugin/v/8.75.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@typescript-eslint/parser,8.75.0,transitif,MIT,https://www.npmjs.com/package/@typescript-eslint/parser/v/8.75.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@typescript-eslint/project-service,8.75.0,transitif,MIT,https://www.npmjs.com/package/@typescript-eslint/project-service/v/8.75.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@typescript-eslint/scope-manager,8.75.0,transitif,MIT,https://www.npmjs.com/package/@typescript-eslint/scope-manager/v/8.75.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@typescript-eslint/tsconfig-utils,8.75.0,transitif,MIT,https://www.npmjs.com/package/@typescript-eslint/tsconfig-utils/v/8.75.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@typescript-eslint/type-utils,8.75.0,transitif,MIT,https://www.npmjs.com/package/@typescript-eslint/type-utils/v/8.75.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@typescript-eslint/types,8.75.0,transitif,MIT,https://www.npmjs.com/package/@typescript-eslint/types/v/8.75.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@typescript-eslint/typescript-estree,8.75.0,transitif,MIT,https://www.npmjs.com/package/@typescript-eslint/typescript-estree/v/8.75.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@typescript-eslint/utils,8.75.0,transitif,MIT,https://www.npmjs.com/package/@typescript-eslint/utils/v/8.75.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@typescript-eslint/visitor-keys,8.75.0,transitif,MIT,https://www.npmjs.com/package/@typescript-eslint/visitor-keys/v/8.75.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@vitejs/plugin-react,5.2.0,langsung,MIT,https://www.npmjs.com/package/@vitejs/plugin-react/v/5.2.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@vitest/expect,4.1.12,transitif,MIT,https://www.npmjs.com/package/@vitest/expect/v/4.1.12,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@vitest/mocker,4.1.12,transitif,MIT,https://www.npmjs.com/package/@vitest/mocker/v/4.1.12,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@vitest/pretty-format,4.1.12,transitif,MIT,https://www.npmjs.com/package/@vitest/pretty-format/v/4.1.12,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@vitest/runner,4.1.12,transitif,MIT,https://www.npmjs.com/package/@vitest/runner/v/4.1.12,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@vitest/snapshot,4.1.12,transitif,MIT,https://www.npmjs.com/package/@vitest/snapshot/v/4.1.12,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@vitest/spy,4.1.12,transitif,MIT,https://www.npmjs.com/package/@vitest/spy/v/4.1.12,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,@vitest/utils,4.1.12,transitif,MIT,https://www.npmjs.com/package/@vitest/utils/v/4.1.12,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,acorn,8.19.0,transitif,MIT,https://www.npmjs.com/package/acorn/v/8.19.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,acorn-jsx,5.3.2,transitif,MIT,https://www.npmjs.com/package/acorn-jsx/v/5.3.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,agent-base,6.0.2,transitif,MIT,https://www.npmjs.com/package/agent-base/v/6.0.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,agent-base,7.1.4,transitif,MIT,https://www.npmjs.com/package/agent-base/v/7.1.4,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,agent-base,7.1.4,transitif,MIT,https://www.npmjs.com/package/agent-base/v/7.1.4,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,ajv,6.15.0,transitif,MIT,https://www.npmjs.com/package/ajv/v/6.15.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,ajv,6.15.0,transitif,MIT,https://www.npmjs.com/package/ajv/v/6.15.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,ansi-regex,5.0.1,transitif,MIT,https://www.npmjs.com/package/ansi-regex/v/5.0.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,ansi-styles,4.3.0,transitif,MIT,https://www.npmjs.com/package/ansi-styles/v/4.3.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,ansi-styles,5.2.0,transitif,MIT,https://www.npmjs.com/package/ansi-styles/v/5.2.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,argparse,2.0.1,transitif,Python-2.0,https://www.npmjs.com/package/argparse/v/2.0.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,aria-query,5.3.0,transitif,Apache-2.0,https://www.npmjs.com/package/aria-query/v/5.3.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,assertion-error,2.0.1,transitif,MIT,https://www.npmjs.com/package/assertion-error/v/2.0.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,asynckit,0.4.0,transitif,MIT,https://www.npmjs.com/package/asynckit/v/0.4.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,axe-core,4.14.1,transitif,MPL-2.0,https://www.npmjs.com/package/axe-core/v/4.14.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,axios,1.22.0,langsung,MIT,https://www.npmjs.com/package/axios/v/1.22.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,balanced-match,1.0.2,transitif,MIT,https://www.npmjs.com/package/balanced-match/v/1.0.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,balanced-match,4.0.4,transitif,MIT,https://www.npmjs.com/package/balanced-match/v/4.0.4,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,baseline-browser-mapping,2.11.43,transitif,Apache-2.0,https://www.npmjs.com/package/baseline-browser-mapping/v/2.11.43,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,bidi-js,1.1.0,transitif,MIT,https://www.npmjs.com/package/bidi-js/v/1.1.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,brace-expansion,1.1.22,transitif,MIT,https://www.npmjs.com/package/brace-expansion/v/1.1.22,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,brace-expansion,5.1.4,transitif,MIT,https://www.npmjs.com/package/brace-expansion/v/5.1.4,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,browserslist,4.29.6,transitif,MIT,https://www.npmjs.com/package/browserslist/v/4.29.6,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,call-bind-apply-helpers,1.0.2,transitif,MIT,https://www.npmjs.com/package/call-bind-apply-helpers/v/1.0.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,callsites,3.1.0,transitif,MIT,https://www.npmjs.com/package/callsites/v/3.1.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,caniuse-lite,1.0.30001832,transitif,CC-BY-4.0,https://www.npmjs.com/package/caniuse-lite/v/1.0.30001832,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,chai,6.3.0,transitif,MIT,https://www.npmjs.com/package/chai/v/6.3.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,chalk,4.1.2,transitif,MIT,https://www.npmjs.com/package/chalk/v/4.1.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,class-variance-authority,0.7.1,langsung,Apache-2.0,https://www.npmjs.com/package/class-variance-authority/v/0.7.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,cli-width,4.1.0,transitif,ISC,https://www.npmjs.com/package/cli-width/v/4.1.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,cliui,8.0.1,transitif,ISC,https://www.npmjs.com/package/cliui/v/8.0.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,clsx,2.1.1,langsung,MIT,https://www.npmjs.com/package/clsx/v/2.1.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,color-convert,2.0.1,transitif,MIT,https://www.npmjs.com/package/color-convert/v/2.0.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,color-name,1.1.4,transitif,MIT,https://www.npmjs.com/package/color-name/v/1.1.4,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,combined-stream,1.0.8,transitif,MIT,https://www.npmjs.com/package/combined-stream/v/1.0.8,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,concat-map,0.0.1,transitif,MIT,https://www.npmjs.com/package/concat-map/v/0.0.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,convert-source-map,2.0.0,transitif,MIT,https://www.npmjs.com/package/convert-source-map/v/2.0.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,cookie,1.1.1,transitif,MIT,https://www.npmjs.com/package/cookie/v/1.1.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,cross-spawn,7.1.2,transitif,MIT,https://www.npmjs.com/package/cross-spawn/v/7.1.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,css-tree,3.2.1,transitif,MIT,https://www.npmjs.com/package/css-tree/v/3.2.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,cssstyle,6.2.0,transitif,MIT,https://www.npmjs.com/package/cssstyle/v/6.2.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,csstype,3.2.4,transitif,MIT,https://www.npmjs.com/package/csstype/v/3.2.4,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,d3-array,3.2.5,transitif,ISC,https://www.npmjs.com/package/d3-array/v/3.2.5,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,d3-color,3.1.1,transitif,ISC,https://www.npmjs.com/package/d3-color/v/3.1.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,d3-ease,3.0.2,transitif,BSD-3-Clause,https://www.npmjs.com/package/d3-ease/v/3.0.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,d3-format,3.1.3,transitif,ISC,https://www.npmjs.com/package/d3-format/v/3.1.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,d3-interpolate,3.0.2,transitif,ISC,https://www.npmjs.com/package/d3-interpolate/v/3.0.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,d3-path,3.1.1,transitif,ISC,https://www.npmjs.com/package/d3-path/v/3.1.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,d3-scale,4.0.3,transitif,ISC,https://www.npmjs.com/package/d3-scale/v/4.0.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,d3-shape,3.2.1,transitif,ISC,https://www.npmjs.com/package/d3-shape/v/3.2.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,d3-time,3.1.1,transitif,ISC,https://www.npmjs.com/package/d3-time/v/3.1.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,d3-time-format,4.1.1,transitif,ISC,https://www.npmjs.com/package/d3-time-format/v/4.1.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,d3-timer,3.0.2,transitif,ISC,https://www.npmjs.com/package/d3-timer/v/3.0.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,data-urls,7.0.0,transitif,MIT,https://www.npmjs.com/package/data-urls/v/7.0.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,date-fns,4.4.0,langsung,MIT,https://www.npmjs.com/package/date-fns/v/4.4.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,debug,4.4.3,transitif,MIT,https://www.npmjs.com/package/debug/v/4.4.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,decimal.js,10.6.0,transitif,MIT,https://www.npmjs.com/package/decimal.js/v/10.6.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,decimal.js-light,2.5.1,transitif,MIT,https://www.npmjs.com/package/decimal.js-light/v/2.5.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,deep-is,0.1.4,transitif,MIT,https://www.npmjs.com/package/deep-is/v/0.1.4,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,delayed-stream,1.0.0,transitif,MIT,https://www.npmjs.com/package/delayed-stream/v/1.0.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,dequal,2.0.3,transitif,MIT,https://www.npmjs.com/package/dequal/v/2.0.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,detect-libc,2.1.2,transitif,Apache-2.0,https://www.npmjs.com/package/detect-libc/v/2.1.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,detect-node-es,1.1.0,transitif,MIT,https://www.npmjs.com/package/detect-node-es/v/1.1.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,dom-accessibility-api,0.5.16,transitif,MIT,https://www.npmjs.com/package/dom-accessibility-api/v/0.5.16,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,dunder-proto,1.0.1,transitif,MIT,https://www.npmjs.com/package/dunder-proto/v/1.0.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,electron-to-chromium,1.5.504,transitif,ISC,https://www.npmjs.com/package/electron-to-chromium/v/1.5.504,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,emoji-regex,8.0.0,transitif,MIT,https://www.npmjs.com/package/emoji-regex/v/8.0.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,enhanced-resolve,5.27.2,transitif,MIT,https://www.npmjs.com/package/enhanced-resolve/v/5.27.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,entities,9.0.0,transitif,BSD-2-Clause,https://www.npmjs.com/package/entities/v/9.0.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,es-define-property,1.0.1,transitif,MIT,https://www.npmjs.com/package/es-define-property/v/1.0.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,es-errors,1.3.0,transitif,MIT,https://www.npmjs.com/package/es-errors/v/1.3.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,es-module-lexer,2.3.2,transitif,MIT,https://www.npmjs.com/package/es-module-lexer/v/2.3.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,es-object-atoms,1.1.2,transitif,MIT,https://www.npmjs.com/package/es-object-atoms/v/1.1.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,es-set-tostringtag,2.1.0,transitif,MIT,https://www.npmjs.com/package/es-set-tostringtag/v/2.1.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,es-toolkit,1.53.2,transitif,MIT,https://www.npmjs.com/package/es-toolkit/v/1.53.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,esbuild,0.28.2,transitif,MIT,https://www.npmjs.com/package/esbuild/v/0.28.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,escalade,3.2.0,transitif,MIT,https://www.npmjs.com/package/escalade/v/3.2.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,escape-string-regexp,4.0.0,transitif,MIT,https://www.npmjs.com/package/escape-string-regexp/v/4.0.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,eslint,9.39.5,langsung,MIT,https://www.npmjs.com/package/eslint/v/9.39.5,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,eslint-plugin-react-hooks,7.1.1,langsung,MIT,https://www.npmjs.com/package/eslint-plugin-react-hooks/v/7.1.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,eslint-scope,8.4.0,transitif,BSD-2-Clause,https://www.npmjs.com/package/eslint-scope/v/8.4.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,eslint-visitor-keys,3.4.3,transitif,Apache-2.0,https://www.npmjs.com/package/eslint-visitor-keys/v/3.4.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,eslint-visitor-keys,4.2.1,transitif,Apache-2.0,https://www.npmjs.com/package/eslint-visitor-keys/v/4.2.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,eslint-visitor-keys,5.0.1,transitif,Apache-2.0,https://www.npmjs.com/package/eslint-visitor-keys/v/5.0.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,espree,10.4.0,transitif,BSD-2-Clause,https://www.npmjs.com/package/espree/v/10.4.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,esquery,1.7.0,transitif,BSD-3-Clause,https://www.npmjs.com/package/esquery/v/1.7.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,esrecurse,4.3.0,transitif,BSD-2-Clause,https://www.npmjs.com/package/esrecurse/v/4.3.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,estraverse,5.3.0,transitif,BSD-2-Clause,https://www.npmjs.com/package/estraverse/v/5.3.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,estree-walker,3.0.3,transitif,MIT,https://www.npmjs.com/package/estree-walker/v/3.0.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,esutils,2.0.3,transitif,BSD-2-Clause,https://www.npmjs.com/package/esutils/v/2.0.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,eventemitter3,5.0.4,transitif,MIT,https://www.npmjs.com/package/eventemitter3/v/5.0.4,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,expect-type,1.4.0,transitif,Apache-2.0,https://www.npmjs.com/package/expect-type/v/1.4.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,fast-deep-equal,3.1.3,transitif,MIT,https://www.npmjs.com/package/fast-deep-equal/v/3.1.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,fast-json-stable-stringify,2.1.0,transitif,MIT,https://www.npmjs.com/package/fast-json-stable-stringify/v/2.1.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,fast-levenshtein,2.0.6,transitif,MIT,https://www.npmjs.com/package/fast-levenshtein/v/2.0.6,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,fast-string-truncated-width,3.0.3,transitif,MIT,https://www.npmjs.com/package/fast-string-truncated-width/v/3.0.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,fast-string-width,3.0.2,transitif,MIT,https://www.npmjs.com/package/fast-string-width/v/3.0.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,fast-wrap-ansi,0.2.4,transitif,MIT,https://www.npmjs.com/package/fast-wrap-ansi/v/0.2.4,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,fdir,6.5.0,transitif,MIT,https://www.npmjs.com/package/fdir/v/6.5.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,file-entry-cache,8.0.0,transitif,MIT,https://www.npmjs.com/package/file-entry-cache/v/8.0.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,find-up,5.0.0,transitif,MIT,https://www.npmjs.com/package/find-up/v/5.0.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,flat-cache,4.0.1,transitif,MIT,https://www.npmjs.com/package/flat-cache/v/4.0.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,flatted,3.6.1,transitif,ISC,https://www.npmjs.com/package/flatted/v/3.6.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,follow-redirects,1.16.3,transitif,MIT,https://www.npmjs.com/package/follow-redirects/v/1.16.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,form-data,4.0.7,transitif,MIT,https://www.npmjs.com/package/form-data/v/4.0.7,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,framer-motion,12.43.0,transitif,MIT,https://www.npmjs.com/package/framer-motion/v/12.43.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,fsevents,2.3.3,transitif,MIT,https://www.npmjs.com/package/fsevents/v/2.3.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,function-bind,1.1.2,transitif,MIT,https://www.npmjs.com/package/function-bind/v/1.1.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,gensync,1.0.0-beta.2,transitif,MIT,https://www.npmjs.com/package/gensync/v/1.0.0-beta.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,get-caller-file,2.0.5,transitif,ISC,https://www.npmjs.com/package/get-caller-file/v/2.0.5,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,get-intrinsic,1.3.0,transitif,MIT,https://www.npmjs.com/package/get-intrinsic/v/1.3.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,get-nonce,1.0.1,transitif,MIT,https://www.npmjs.com/package/get-nonce/v/1.0.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,get-proto,1.0.1,transitif,MIT,https://www.npmjs.com/package/get-proto/v/1.0.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,glob-parent,6.0.2,transitif,ISC,https://www.npmjs.com/package/glob-parent/v/6.0.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,globals,14.0.0,transitif,MIT,https://www.npmjs.com/package/globals/v/14.0.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,globals,17.15.0,langsung,MIT,https://www.npmjs.com/package/globals/v/17.15.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,gopd,1.2.0,transitif,MIT,https://www.npmjs.com/package/gopd/v/1.2.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,graceful-fs,4.2.12,transitif,BlueOak-1.0.0,https://www.npmjs.com/package/graceful-fs/v/4.2.12,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,graphql,16.15.0,transitif,MIT,https://www.npmjs.com/package/graphql/v/16.15.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,gsap,3.15.1,langsung,Standard 'no charge' license: https://gsap.com/standard-license.,https://www.npmjs.com/package/gsap/v/3.15.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,has-flag,4.0.0,transitif,MIT,https://www.npmjs.com/package/has-flag/v/4.0.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,has-symbols,1.1.0,transitif,MIT,https://www.npmjs.com/package/has-symbols/v/1.1.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,has-tostringtag,1.0.2,transitif,MIT,https://www.npmjs.com/package/has-tostringtag/v/1.0.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,hasown,2.0.4,transitif,MIT,https://www.npmjs.com/package/hasown/v/2.0.4,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,headers-polyfill,5.0.1,transitif,MIT,https://www.npmjs.com/package/headers-polyfill/v/5.0.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,hermes-estree,0.25.1,transitif,MIT,https://www.npmjs.com/package/hermes-estree/v/0.25.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,hermes-parser,0.25.1,transitif,MIT,https://www.npmjs.com/package/hermes-parser/v/0.25.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,html-encoding-sniffer,6.0.0,transitif,MIT,https://www.npmjs.com/package/html-encoding-sniffer/v/6.0.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,http-proxy-agent,7.0.2,transitif,MIT,https://www.npmjs.com/package/http-proxy-agent/v/7.0.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,https-proxy-agent,5.0.1,transitif,MIT,https://www.npmjs.com/package/https-proxy-agent/v/5.0.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,https-proxy-agent,7.0.6,transitif,MIT,https://www.npmjs.com/package/https-proxy-agent/v/7.0.6,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,ignore,5.3.2,transitif,MIT,https://www.npmjs.com/package/ignore/v/5.3.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,ignore,7.0.17,transitif,MIT,https://www.npmjs.com/package/ignore/v/7.0.17,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,immer,11.2.14,transitif,MIT,https://www.npmjs.com/package/immer/v/11.2.14,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,import-fresh,3.3.1,transitif,MIT,https://www.npmjs.com/package/import-fresh/v/3.3.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,imurmurhash,0.1.4,transitif,MIT,https://www.npmjs.com/package/imurmurhash/v/0.1.4,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,internmap,2.0.3,transitif,ISC,https://www.npmjs.com/package/internmap/v/2.0.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,is-extglob,2.1.1,transitif,MIT,https://www.npmjs.com/package/is-extglob/v/2.1.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,is-fullwidth-code-point,3.0.0,transitif,MIT,https://www.npmjs.com/package/is-fullwidth-code-point/v/3.0.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,is-glob,4.0.3,transitif,MIT,https://www.npmjs.com/package/is-glob/v/4.0.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,is-node-process,1.2.0,transitif,MIT,https://www.npmjs.com/package/is-node-process/v/1.2.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,is-potential-custom-element-name,1.0.1,transitif,MIT,https://www.npmjs.com/package/is-potential-custom-element-name/v/1.0.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,isexe,2.0.0,transitif,ISC,https://www.npmjs.com/package/isexe/v/2.0.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,jiti,2.7.0,transitif,MIT,https://www.npmjs.com/package/jiti/v/2.7.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,js-tokens,4.0.0,transitif,MIT,https://www.npmjs.com/package/js-tokens/v/4.0.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,js-yaml,4.3.3,transitif,MIT,https://www.npmjs.com/package/js-yaml/v/4.3.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,jsdom,28.1.0,langsung,MIT,https://www.npmjs.com/package/jsdom/v/28.1.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,jsesc,3.1.0,transitif,MIT,https://www.npmjs.com/package/jsesc/v/3.1.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,json-buffer,3.0.1,transitif,MIT,https://www.npmjs.com/package/json-buffer/v/3.0.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,json-schema-traverse,0.4.1,transitif,MIT,https://www.npmjs.com/package/json-schema-traverse/v/0.4.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,json-schema-traverse,0.4.1,transitif,MIT,https://www.npmjs.com/package/json-schema-traverse/v/0.4.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,json-stable-stringify-without-jsonify,1.0.1,transitif,MIT,https://www.npmjs.com/package/json-stable-stringify-without-jsonify/v/1.0.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,json5,2.2.3,transitif,MIT,https://www.npmjs.com/package/json5/v/2.2.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,keyv,4.5.4,transitif,MIT,https://www.npmjs.com/package/keyv/v/4.5.4,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,leaflet,1.9.4,langsung,BSD-2-Clause,https://www.npmjs.com/package/leaflet/v/1.9.4,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,lenis,1.3.30,langsung,MIT,https://www.npmjs.com/package/lenis/v/1.3.30,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,levn,0.4.1,transitif,MIT,https://www.npmjs.com/package/levn/v/0.4.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,lightningcss,1.33.0,transitif,MPL-2.0,https://www.npmjs.com/package/lightningcss/v/1.33.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,lightningcss-android-arm64,1.33.0,transitif,MPL-2.0,https://www.npmjs.com/package/lightningcss-android-arm64/v/1.33.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,lightningcss-darwin-arm64,1.33.0,transitif,MPL-2.0,https://www.npmjs.com/package/lightningcss-darwin-arm64/v/1.33.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,lightningcss-darwin-x64,1.33.0,transitif,MPL-2.0,https://www.npmjs.com/package/lightningcss-darwin-x64/v/1.33.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,lightningcss-freebsd-x64,1.33.0,transitif,MPL-2.0,https://www.npmjs.com/package/lightningcss-freebsd-x64/v/1.33.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,lightningcss-linux-arm-gnueabihf,1.33.0,transitif,MPL-2.0,https://www.npmjs.com/package/lightningcss-linux-arm-gnueabihf/v/1.33.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,lightningcss-linux-arm64-gnu,1.33.0,transitif,MPL-2.0,https://www.npmjs.com/package/lightningcss-linux-arm64-gnu/v/1.33.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,lightningcss-linux-arm64-musl,1.33.0,transitif,MPL-2.0,https://www.npmjs.com/package/lightningcss-linux-arm64-musl/v/1.33.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,lightningcss-linux-x64-gnu,1.33.0,transitif,MPL-2.0,https://www.npmjs.com/package/lightningcss-linux-x64-gnu/v/1.33.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,lightningcss-linux-x64-musl,1.33.0,transitif,MPL-2.0,https://www.npmjs.com/package/lightningcss-linux-x64-musl/v/1.33.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,lightningcss-win32-arm64-msvc,1.33.0,transitif,MPL-2.0,https://www.npmjs.com/package/lightningcss-win32-arm64-msvc/v/1.33.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,lightningcss-win32-x64-msvc,1.33.0,transitif,MPL-2.0,https://www.npmjs.com/package/lightningcss-win32-x64-msvc/v/1.33.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,locate-path,6.0.0,transitif,MIT,https://www.npmjs.com/package/locate-path/v/6.0.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,lodash.merge,4.6.2,transitif,MIT,https://www.npmjs.com/package/lodash.merge/v/4.6.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,lru-cache,11.5.4,transitif,BlueOak-1.0.0,https://www.npmjs.com/package/lru-cache/v/11.5.4,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,lru-cache,11.5.4,transitif,BlueOak-1.0.0,https://www.npmjs.com/package/lru-cache/v/11.5.4,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,lru-cache,5.1.1,transitif,ISC,https://www.npmjs.com/package/lru-cache/v/5.1.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,lucide-react,0.577.0,langsung,ISC,https://www.npmjs.com/package/lucide-react/v/0.577.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,lz-string,1.5.0,transitif,MIT,https://www.npmjs.com/package/lz-string/v/1.5.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,magic-string,0.30.21,transitif,MIT,https://www.npmjs.com/package/magic-string/v/0.30.21,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,magic-string,0.30.21,transitif,MIT,https://www.npmjs.com/package/magic-string/v/0.30.21,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,magic-string,0.30.21,transitif,MIT,https://www.npmjs.com/package/magic-string/v/0.30.21,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,magic-string,1.4.5,transitif,MIT,https://www.npmjs.com/package/magic-string/v/1.4.5,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,math-intrinsics,1.1.0,transitif,MIT,https://www.npmjs.com/package/math-intrinsics/v/1.1.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,mdn-data,2.27.1,transitif,CC0-1.0,https://www.npmjs.com/package/mdn-data/v/2.27.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,mime-db,1.52.0,transitif,MIT,https://www.npmjs.com/package/mime-db/v/1.52.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,mime-types,2.1.35,transitif,MIT,https://www.npmjs.com/package/mime-types/v/2.1.35,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,minimatch,11.0.12,transitif,BlueOak-1.0.0,https://www.npmjs.com/package/minimatch/v/11.0.12,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,minimatch,3.1.5,transitif,ISC,https://www.npmjs.com/package/minimatch/v/3.1.5,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,motion,12.43.0,langsung,MIT,https://www.npmjs.com/package/motion/v/12.43.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,motion-dom,12.43.0,transitif,MIT,https://www.npmjs.com/package/motion-dom/v/12.43.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,motion-utils,12.39.0,transitif,MIT,https://www.npmjs.com/package/motion-utils/v/12.39.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,ms,2.1.3,transitif,MIT,https://www.npmjs.com/package/ms/v/2.1.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,msw,2.15.0,langsung,MIT,https://www.npmjs.com/package/msw/v/2.15.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,mute-stream,3.0.0,transitif,ISC,https://www.npmjs.com/package/mute-stream/v/3.0.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,nanoid,3.3.20,transitif,MIT,https://www.npmjs.com/package/nanoid/v/3.3.20,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,natural-compare,1.4.0,transitif,MIT,https://www.npmjs.com/package/natural-compare/v/1.4.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,node-releases,2.0.68,transitif,MIT,https://www.npmjs.com/package/node-releases/v/2.0.68,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,obug,2.2.1,transitif,MIT,https://www.npmjs.com/package/obug/v/2.2.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,optionator,0.9.4,transitif,MIT,https://www.npmjs.com/package/optionator/v/0.9.4,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,outvariant,1.4.3,transitif,MIT,https://www.npmjs.com/package/outvariant/v/1.4.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,p-limit,3.1.0,transitif,MIT,https://www.npmjs.com/package/p-limit/v/3.1.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,p-locate,5.0.0,transitif,MIT,https://www.npmjs.com/package/p-locate/v/5.0.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,parent-module,1.0.1,transitif,MIT,https://www.npmjs.com/package/parent-module/v/1.0.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,parse5,8.1.1,transitif,MIT,https://www.npmjs.com/package/parse5/v/8.1.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,path-exists,4.0.0,transitif,MIT,https://www.npmjs.com/package/path-exists/v/4.0.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,path-key,3.1.1,transitif,MIT,https://www.npmjs.com/package/path-key/v/3.1.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,path-to-regexp,6.3.0,transitif,MIT,https://www.npmjs.com/package/path-to-regexp/v/6.3.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,pathe,2.0.3,transitif,MIT,https://www.npmjs.com/package/pathe/v/2.0.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,pdfjs-dist,6.5.438,langsung,Apache-2.0,https://www.npmjs.com/package/pdfjs-dist/v/6.5.438,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,picocolors,1.1.1,transitif,ISC,https://www.npmjs.com/package/picocolors/v/1.1.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,picomatch,4.0.7,transitif,MIT,https://www.npmjs.com/package/picomatch/v/4.0.7,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,playwright,1.65.2,transitif,Apache-2.0,https://www.npmjs.com/package/playwright/v/1.65.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,playwright-core,1.65.2,transitif,Apache-2.0,https://www.npmjs.com/package/playwright-core/v/1.65.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,postcss,8.5.34,transitif,MIT,https://www.npmjs.com/package/postcss/v/8.5.34,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,prelude-ls,1.2.1,transitif,MIT,https://www.npmjs.com/package/prelude-ls/v/1.2.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,prettier,3.10.2,langsung,MIT,https://www.npmjs.com/package/prettier/v/3.10.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,pretty-format,27.5.1,transitif,MIT,https://www.npmjs.com/package/pretty-format/v/27.5.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,punycode,2.3.1,transitif,MIT,https://www.npmjs.com/package/punycode/v/2.3.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,react,19.3.1,langsung,MIT,https://www.npmjs.com/package/react/v/19.3.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,react-dom,19.3.1,langsung,MIT,https://www.npmjs.com/package/react-dom/v/19.3.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,react-hook-form,7.93.0,langsung,MIT,https://www.npmjs.com/package/react-hook-form/v/7.93.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,react-is,17.0.2,transitif,MIT,https://www.npmjs.com/package/react-is/v/17.0.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,react-is,19.3.1,transitif,MIT,https://www.npmjs.com/package/react-is/v/19.3.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,react-redux,9.3.1,transitif,MIT,https://www.npmjs.com/package/react-redux/v/9.3.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,react-refresh,0.18.0,transitif,MIT,https://www.npmjs.com/package/react-refresh/v/0.18.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,react-remove-scroll,2.7.2,transitif,MIT,https://www.npmjs.com/package/react-remove-scroll/v/2.7.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,react-remove-scroll-bar,2.3.8,transitif,MIT,https://www.npmjs.com/package/react-remove-scroll-bar/v/2.3.8,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,react-router,7.18.7,transitif,MIT,https://www.npmjs.com/package/react-router/v/7.18.7,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,react-router-dom,7.18.7,langsung,MIT,https://www.npmjs.com/package/react-router-dom/v/7.18.7,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,react-style-singleton,2.2.3,transitif,MIT,https://www.npmjs.com/package/react-style-singleton/v/2.2.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,recharts,3.11.3,langsung,MIT,https://www.npmjs.com/package/recharts/v/3.11.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,redux,5.0.1,transitif,MIT,https://www.npmjs.com/package/redux/v/5.0.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,redux-thunk,3.1.0,transitif,MIT,https://www.npmjs.com/package/redux-thunk/v/3.1.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,require-directory,2.1.1,transitif,MIT,https://www.npmjs.com/package/require-directory/v/2.1.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,require-from-string,2.0.2,transitif,MIT,https://www.npmjs.com/package/require-from-string/v/2.0.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,reselect,5.2.0,transitif,MIT,https://www.npmjs.com/package/reselect/v/5.2.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,resolve-from,4.0.0,transitif,MIT,https://www.npmjs.com/package/resolve-from/v/4.0.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,rettime,0.11.13,transitif,MIT,https://www.npmjs.com/package/rettime/v/0.11.13,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,rollup,4.70.2,transitif,MIT,https://www.npmjs.com/package/rollup/v/4.70.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,saxes,6.0.0,transitif,ISC,https://www.npmjs.com/package/saxes/v/6.0.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,scheduler,0.28.0,transitif,MIT,https://www.npmjs.com/package/scheduler/v/0.28.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,semver,6.3.2,transitif,ISC,https://www.npmjs.com/package/semver/v/6.3.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,semver,7.8.6,transitif,ISC,https://www.npmjs.com/package/semver/v/7.8.6,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,set-cookie-parser,2.7.3,transitif,MIT,https://www.npmjs.com/package/set-cookie-parser/v/2.7.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,set-cookie-parser,3.2.3,transitif,MIT,https://www.npmjs.com/package/set-cookie-parser/v/3.2.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,shebang-command,2.0.0,transitif,MIT,https://www.npmjs.com/package/shebang-command/v/2.0.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,shebang-regex,3.0.0,transitif,MIT,https://www.npmjs.com/package/shebang-regex/v/3.0.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,siginfo,2.0.0,transitif,ISC,https://www.npmjs.com/package/siginfo/v/2.0.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,signal-exit,4.1.0,transitif,ISC,https://www.npmjs.com/package/signal-exit/v/4.1.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,source-map-js,1.3.0,transitif,BSD-3-Clause,https://www.npmjs.com/package/source-map-js/v/1.3.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,stackback,0.0.2,transitif,MIT,https://www.npmjs.com/package/stackback/v/0.0.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,statuses,2.0.2,transitif,MIT,https://www.npmjs.com/package/statuses/v/2.0.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,std-env,4.3.0,transitif,MIT,https://www.npmjs.com/package/std-env/v/4.3.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,strict-event-emitter,0.5.1,transitif,MIT,https://www.npmjs.com/package/strict-event-emitter/v/0.5.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,string-width,4.2.3,transitif,MIT,https://www.npmjs.com/package/string-width/v/4.2.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,strip-ansi,6.0.1,transitif,MIT,https://www.npmjs.com/package/strip-ansi/v/6.0.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,strip-json-comments,3.1.1,transitif,MIT,https://www.npmjs.com/package/strip-json-comments/v/3.1.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,supports-color,7.2.0,transitif,MIT,https://www.npmjs.com/package/supports-color/v/7.2.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,symbol-tree,3.2.4,transitif,MIT,https://www.npmjs.com/package/symbol-tree/v/3.2.4,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,tagged-tag,1.0.0,transitif,MIT,https://www.npmjs.com/package/tagged-tag/v/1.0.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,tailwind-merge,3.7.3,langsung,MIT,https://www.npmjs.com/package/tailwind-merge/v/3.7.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,tailwindcss,4.3.5,langsung,MIT,https://www.npmjs.com/package/tailwindcss/v/4.3.5,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,tapable,2.3.6,transitif,MIT,https://www.npmjs.com/package/tapable/v/2.3.6,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,tiny-invariant,1.3.3,transitif,MIT,https://www.npmjs.com/package/tiny-invariant/v/1.3.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,tinybench,2.9.0,transitif,MIT,https://www.npmjs.com/package/tinybench/v/2.9.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,tinyexec,1.5.1,transitif,MIT,https://www.npmjs.com/package/tinyexec/v/1.5.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,tinyglobby,0.2.17,transitif,MIT,https://www.npmjs.com/package/tinyglobby/v/0.2.17,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,tinyrainbow,3.2.1,transitif,MIT,https://www.npmjs.com/package/tinyrainbow/v/3.2.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,tldts,7.6.6,transitif,MIT,https://www.npmjs.com/package/tldts/v/7.6.6,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,tldts-core,7.6.6,transitif,MIT,https://www.npmjs.com/package/tldts-core/v/7.6.6,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,tough-cookie,6.1.0,transitif,BSD-3-Clause,https://www.npmjs.com/package/tough-cookie/v/6.1.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,tr46,6.0.0,transitif,MIT,https://www.npmjs.com/package/tr46/v/6.0.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,ts-api-utils,2.5.0,transitif,MIT,https://www.npmjs.com/package/ts-api-utils/v/2.5.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,tslib,2.8.1,transitif,0BSD,https://www.npmjs.com/package/tslib/v/2.8.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,tslib,2.9.1,transitif,0BSD,https://www.npmjs.com/package/tslib/v/2.9.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,type-check,0.4.0,transitif,MIT,https://www.npmjs.com/package/type-check/v/0.4.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,type-fest,5.10.0,transitif,(MIT OR CC0-1.0),https://www.npmjs.com/package/type-fest/v/5.10.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,typescript,5.9.3,langsung,Apache-2.0,https://www.npmjs.com/package/typescript/v/5.9.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,typescript-eslint,8.75.0,langsung,MIT,https://www.npmjs.com/package/typescript-eslint/v/8.75.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,undici,7.30.5,transitif,MIT,https://www.npmjs.com/package/undici/v/7.30.5,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,undici-types,7.24.6,transitif,MIT,https://www.npmjs.com/package/undici-types/v/7.24.6,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,until-async,3.0.3,transitif,MIT,https://www.npmjs.com/package/until-async/v/3.0.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,update-browserslist-db,1.4.0,transitif,MIT,https://www.npmjs.com/package/update-browserslist-db/v/1.4.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,uri-js,4.4.1,transitif,BSD-2-Clause,https://www.npmjs.com/package/uri-js/v/4.4.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,use-callback-ref,1.3.3,transitif,MIT,https://www.npmjs.com/package/use-callback-ref/v/1.3.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,use-sidecar,1.1.3,transitif,MIT,https://www.npmjs.com/package/use-sidecar/v/1.1.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,use-sync-external-store,1.7.0,transitif,MIT,https://www.npmjs.com/package/use-sync-external-store/v/1.7.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,victory-vendor,38.1.1,transitif,MIT AND ISC AND BSD-3-Clause,https://www.npmjs.com/package/victory-vendor/v/38.1.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,vite,7.3.8,langsung,MIT,https://www.npmjs.com/package/vite/v/7.3.8,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,vitest,4.1.12,langsung,MIT,https://www.npmjs.com/package/vitest/v/4.1.12,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,w3c-xmlserializer,5.0.0,transitif,MIT,https://www.npmjs.com/package/w3c-xmlserializer/v/5.0.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,webidl-conversions,8.0.1,transitif,BSD-2-Clause,https://www.npmjs.com/package/webidl-conversions/v/8.0.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,whatwg-mimetype,5.0.0,transitif,MIT,https://www.npmjs.com/package/whatwg-mimetype/v/5.0.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,whatwg-url,16.0.1,transitif,MIT,https://www.npmjs.com/package/whatwg-url/v/16.0.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,which,2.0.2,transitif,ISC,https://www.npmjs.com/package/which/v/2.0.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,why-is-node-running,2.3.0,transitif,MIT,https://www.npmjs.com/package/why-is-node-running/v/2.3.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,word-wrap,1.2.5,transitif,MIT,https://www.npmjs.com/package/word-wrap/v/1.2.5,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,wrap-ansi,7.0.0,transitif,MIT,https://www.npmjs.com/package/wrap-ansi/v/7.0.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,xml-name-validator,5.0.0,transitif,Apache-2.0,https://www.npmjs.com/package/xml-name-validator/v/5.0.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,xmlchars,2.2.0,transitif,MIT,https://www.npmjs.com/package/xmlchars/v/2.2.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,y18n,5.0.8,transitif,ISC,https://www.npmjs.com/package/y18n/v/5.0.8,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,yallist,3.1.1,transitif,ISC,https://www.npmjs.com/package/yallist/v/3.1.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,yargs,17.7.3,transitif,MIT,https://www.npmjs.com/package/yargs/v/17.7.3,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,yargs-parser,21.1.1,transitif,ISC,https://www.npmjs.com/package/yargs-parser/v/21.1.1,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,yocto-queue,0.1.0,transitif,MIT,https://www.npmjs.com/package/yocto-queue/v/0.1.0,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,zod,4.6.7,langsung,MIT,https://www.npmjs.com/package/zod/v/4.6.7,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+npm,zod-validation-error,4.0.2,transitif,MIT,https://www.npmjs.com/package/zod-validation-error/v/4.0.2,frontend/package-lock.json,Pertahankan LICENSE/NOTICE dan ikuti ketentuan paket.
+Platform,Docker Engine / Compose,Sesuai instalasi,komponen/layanan/aset,Apache-2.0 untuk proyek sumber terkait,https://github.com/docker/compose/blob/main/LICENSE,Kode dan konfigurasi proyek atau keterangan tim,Distribusi Docker Desktop mengikuti ketentuan tersendiri
+Platform,Railway,Layanan daring,komponen/layanan/aset,Ketentuan Railway,https://railway.com/legal/terms,Kode dan konfigurasi proyek atau keterangan tim,Hosting deployment
+Platform,WhatsApp / Baileys,Evolution 2.3.7,komponen/layanan/aset,Ketentuan WhatsApp; dependensi Baileys mengikuti distribusi Evolution,https://www.whatsapp.com/legal/terms-of-service,Kode dan konfigurasi proyek atau keterangan tim,Kepemilikan layanan pada penyedia
+Python,aiohappyeyeballs,2.7.1,transitif/alat build,PSF-2.0,https://pypi.org/project/aiohappyeyeballs/2.7.1/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,aiohttp,3.14.5,transitif/alat build,Apache-2.0 AND MIT,https://pypi.org/project/aiohttp/3.14.5/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,aiosignal,1.4.0,transitif/alat build,Apache 2.0,https://pypi.org/project/aiosignal/1.4.0/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,aiosqlite,0.22.1,langsung,MIT License,https://pypi.org/project/aiosqlite/0.22.1/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,annotated-doc,0.0.7,transitif/alat build,MIT,https://pypi.org/project/annotated-doc/0.0.7/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,annotated-types,0.8.0,transitif/alat build,MIT,https://pypi.org/project/annotated-types/0.8.0/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,anyio,4.16.0,transitif/alat build,MIT,https://pypi.org/project/anyio/4.16.0/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,asyncpg,0.32.0,langsung,Apache-2.0,https://pypi.org/project/asyncpg/0.32.0/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,attrs,26.1.0,transitif/alat build,MIT,https://pypi.org/project/attrs/26.1.0/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,bcrypt,5.1.0,langsung,Apache-2.0,https://pypi.org/project/bcrypt/5.1.0/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,certifi,2026.11.20,transitif/alat build,MPL-2.0,https://pypi.org/project/certifi/2026.11.20/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,cffi,2.1.1,transitif/alat build,MIT-0,https://pypi.org/project/cffi/2.1.1/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,charset-normalizer,3.5.3,transitif/alat build,MIT,https://pypi.org/project/charset-normalizer/3.5.3/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,click,8.5.1,transitif/alat build,BSD-3-Clause,https://pypi.org/project/click/8.5.1/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,cryptography,51.0.1,transitif/alat build,Apache-2.0 OR BSD-3-Clause,https://pypi.org/project/cryptography/51.0.1/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,dnspython,2.9.2,transitif/alat build,ISC,https://pypi.org/project/dnspython/2.9.2/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,edge-tts,7.4.2,langsung,LGPL-3.0-only AND MIT,https://pypi.org/project/edge-tts/7.4.2/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,email-validator,2.4.0,transitif/alat build,Unlicense,https://pypi.org/project/email-validator/2.4.0/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,fastapi,0.167.0,langsung,MIT,https://pypi.org/project/fastapi/0.167.0/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,frozenlist,1.8.0,transitif/alat build,Apache-2.0,https://pypi.org/project/frozenlist/1.8.0/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,geographiclib,2.1,transitif/alat build,MIT,https://pypi.org/project/geographiclib/2.1/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,geopy,2.5.0,langsung,MIT,https://pypi.org/project/geopy/2.5.0/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,greenlet,3.5.6,langsung,MIT AND PSF-2.0,https://pypi.org/project/greenlet/3.5.6/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,h11,0.16.0,transitif/alat build,MIT,https://pypi.org/project/h11/0.16.0/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,httpcore,1.0.9,transitif/alat build,BSD-3-Clause,https://pypi.org/project/httpcore/1.0.9/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,httptools,0.9.0,transitif/alat build,MIT,https://pypi.org/project/httptools/0.9.0/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,httpx,0.29.0,langsung,BSD-3-Clause,https://pypi.org/project/httpx/0.29.0/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,idna,3.22,transitif/alat build,BSD-3-Clause,https://pypi.org/project/idna/3.22/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,iniconfig,2.3.1,transitif/alat build,MIT,https://pypi.org/project/iniconfig/2.3.1/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,lxml,6.2.1,transitif/alat build,BSD-3-Clause,https://pypi.org/project/lxml/6.2.1/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,multidict,7.2.1,transitif/alat build,Apache-2.0,https://pypi.org/project/multidict/7.2.1/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,numpy,2.4.6,transitif/alat build,BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0,https://pypi.org/project/numpy/2.4.6/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,opentelemetry-api,1.46.1,transitif/alat build,Apache-2.0,https://pypi.org/project/opentelemetry-api/1.46.1/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,packaging,26.3,transitif/alat build,Apache-2.0 OR BSD-2-Clause,https://pypi.org/project/packaging/26.3/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,pdfminer.six,20260107,transitif/alat build,MIT,https://pypi.org/project/pdfminer.six/20260107/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,pdfplumber,0.11.11,langsung,MIT License,https://pypi.org/project/pdfplumber/0.11.11/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,pillow,13.0.0,transitif/alat build,MIT-CMU,https://pypi.org/project/pillow/13.0.0/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,pip,26.3.1,transitif/alat build,MIT,https://pypi.org/project/pip/26.3.1/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,pluggy,1.7.0,transitif/alat build,MIT,https://pypi.org/project/pluggy/1.7.0/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,propcache,0.5.4,transitif/alat build,Apache-2.0,https://pypi.org/project/propcache/0.5.4/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,psycopg2-binary,2.9.13,langsung,LGPL with exceptions,https://pypi.org/project/psycopg2-binary/2.9.13/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,pycparser,3.12,transitif/alat build,BSD-3-Clause,https://pypi.org/project/pycparser/3.12/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,pydantic,2.14.4,langsung,MIT,https://pypi.org/project/pydantic/2.14.4/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,pydantic_core,2.50.5,transitif/alat build,MIT,https://pypi.org/project/pydantic_core/2.50.5/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,Pygments,2.21.0,transitif/alat build,BSD-2-Clause,https://pypi.org/project/Pygments/2.21.0/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,PyJWT,2.15.1,langsung,MIT,https://pypi.org/project/PyJWT/2.15.1/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,pypdf,7.3.1,langsung,BSD-3-Clause,https://pypi.org/project/pypdf/7.3.1/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,pypdfium2,5.15.2,transitif/alat build,"BSD-3-Clause, Apache-2.0, dependency licenses",https://pypi.org/project/pypdfium2/5.15.2/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,pytest,9.2.0,langsung,MIT,https://pypi.org/project/pytest/9.2.0/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,pytest-asyncio,1.5.0,langsung,Apache-2.0,https://pypi.org/project/pytest-asyncio/1.5.0/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,python-docx,1.2.0,langsung,MIT,https://pypi.org/project/python-docx/1.2.0/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,python-dotenv,1.2.4,langsung,BSD-3-Clause,https://pypi.org/project/python-dotenv/1.2.4/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,python-multipart,0.0.34,langsung,Apache-2.0,https://pypi.org/project/python-multipart/0.0.34/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,PyYAML,6.0.4,transitif/alat build,MIT,https://pypi.org/project/PyYAML/6.0.4/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,rank-bm25,0.2.2,langsung,Apache2.0,https://pypi.org/project/rank-bm25/0.2.2/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,RapidFuzz,3.14.7,langsung,MIT,https://pypi.org/project/RapidFuzz/3.14.7/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,requests,2.34.2,langsung,Apache-2.0,https://pypi.org/project/requests/2.34.2/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,setuptools,84.2.1,transitif/alat build,MIT,https://pypi.org/project/setuptools/84.2.1/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,SQLAlchemy,2.1.10,langsung,MIT,https://pypi.org/project/SQLAlchemy/2.1.10/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,starlette,1.10.0,transitif/alat build,BSD-3-Clause,https://pypi.org/project/starlette/1.10.0/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,tabulate,0.10.0,transitif/alat build,MIT,https://pypi.org/project/tabulate/0.10.0/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,typing-inspection,0.4.5,transitif/alat build,MIT,https://pypi.org/project/typing-inspection/0.4.5/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,typing_extensions,4.16.0,transitif/alat build,PSF-2.0,https://pypi.org/project/typing_extensions/4.16.0/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,urllib3,2.8.0,transitif/alat build,MIT,https://pypi.org/project/urllib3/2.8.0/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,uvicorn,0.56.0,langsung,BSD-3-Clause,https://pypi.org/project/uvicorn/0.56.0/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,uvloop,0.24.0,transitif/alat build,MIT License,https://pypi.org/project/uvloop/0.24.0/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,watchfiles,1.3.0,transitif/alat build,MIT,https://pypi.org/project/watchfiles/1.3.0/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,websockets,17.4,transitif/alat build,BSD-3-Clause,https://pypi.org/project/websockets/17.4/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,wheel,0.46.3,transitif/alat build,MIT,https://pypi.org/project/wheel/0.46.3/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Python,yarl,1.25.1,transitif/alat build,Apache-2.0,https://pypi.org/project/yarl/1.25.1/,METADATA image backend lokal,Pertahankan LICENSE/NOTICE dan ikuti ketentuan distribusi yang dipakai.
+Runtime,Node.js,24-bookworm-slim,komponen/layanan/aset,MIT dan lisensi komponen bawaan,https://github.com/nodejs/node/blob/main/LICENSE,Kode dan konfigurasi proyek atau keterangan tim,Build frontend
+Runtime,Python,3.11,komponen/layanan/aset,PSF License,https://docs.python.org/3/license.html,Kode dan konfigurasi proyek atau keterangan tim,Runtime backend
+Video,HyperFrames,Perlu konfirmasi versi proyek video,komponen/layanan/aset,Apache-2.0 pada repositori yang diperiksa,https://github.com/heygen-com/hyperframes/blob/main/LICENSE,Kode dan konfigurasi proyek atau keterangan tim,Dilaporkan oleh tim; cocokkan dengan versi yang dipakai
+Video,Remotion,Perlu konfirmasi versi proyek video,komponen/layanan/aset,Remotion License sesuai versi dan status pengguna,https://www.remotion.dev/docs/license/faq,Kode dan konfigurasi proyek atau keterangan tim,Verifikasi kelayakan Free License atau bukti Company License/izin sebelum pernyataan ditandatangani
+Video,Three.js,Perlu konfirmasi versi proyek video,komponen/layanan/aset,MIT,https://github.com/mrdoob/three.js/blob/dev/LICENSE,Kode dan konfigurasi proyek atau keterangan tim,Dilaporkan oleh tim sebagai alat pembuatan video
