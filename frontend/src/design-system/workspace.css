@@ -1503,6 +1503,12 @@ tbody tr:hover {
   justify-content: space-between;
   margin-top: 3px;
 }
+.auth-whatsapp-link {
+  width: 100%;
+  margin-top: 14px;
+  white-space: normal;
+  text-align: center;
+}
 .earthquake-scene {
   position: absolute;
   inset-inline-start: calc(-1 * clamp(14px, 3vw, 48px));

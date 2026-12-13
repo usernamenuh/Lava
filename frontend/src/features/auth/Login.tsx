@@ -9,6 +9,7 @@ import {
   EyeOff,
   LoaderCircle,
   LockKeyhole,
+  MessageCircle,
 } from "lucide-react";
 import { useAuth } from "./session";
 import { Button, ErrorState } from "../../components/ui";
@@ -118,6 +119,15 @@ export default function Login() {
             )}
           </Button>
         </form>
+        <a
+          className="button auth-whatsapp-link"
+          href="https://wa.me/6281235038988?text=%2Fhelp"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <MessageCircle size={18} aria-hidden="true" />
+          Coba chatbot WhatsApp
+        </a>
       </div>
     </AuthLayout>
   );
